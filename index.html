@@ -327,8 +327,14 @@
             <section id="input-jawaban" class="tab-content max-w-full mx-auto">
                 <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col h-[calc(100dvh-250px)] md:h-[calc(100dvh-140px)] p-4 sm:p-6">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4 flex-shrink-0">
-                        <h3 class="text-lg font-bold">Entri Jawaban Siswa</h3>
+                        <div>
+                            <h3 class="text-lg font-bold">Entri Jawaban Siswa</h3>
+                            <p class="text-xs text-gray-500">Isi secara manual, impor Excel, atau scan LJK pilihan ganda.</p>
+                        </div>
                         <div class="flex flex-wrap gap-2">
+                            <button onclick="app.openScanLJKModal()" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-semibold rounded shadow flex items-center transition">
+                                <i class="fas fa-camera mr-2"></i> Scan LJK (PG)
+                            </button>
                             <button onclick="app.downloadTemplateJawaban()" class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded shadow flex items-center transition">
                                 <i class="fas fa-file-excel mr-2"></i> Template
                             </button>
@@ -599,6 +605,223 @@
         </div>
     </div>
 
+    <!-- Modal Scan LJK Pilihan Ganda -->
+    <div id="scan-ljk-modal" class="fixed inset-0 bg-black/75 z-[90] hidden flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-300" id="scan-ljk-content">
+            <!-- Header Modal -->
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-5 py-4 flex items-center justify-between text-white flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg">
+                        <i class="fas fa-qrcode"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg leading-tight">Scan LJK Pilihan Ganda</h3>
+                        <p class="text-xs text-indigo-100">Format 4 Kolom (No. 1–40, Pilihan A–D) • Offline & Online</p>
+                    </div>
+                </div>
+                <button onclick="app.closeScanLJKModal()" class="text-white/80 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Body Modal -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+                <!-- Pilih Mode Scan (Offline OMR vs Online AI) -->
+                <div class="bg-gray-100 p-1 rounded-xl grid grid-cols-2 gap-1">
+                    <button type="button" id="btn-scan-mode-offline" onclick="app.setScanMode('offline')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-emerald-700 shadow-sm">
+                        <i class="fas fa-wifi-slash"></i>
+                        <span>Mode Offline (OMR)</span>
+                        <span class="hidden sm:inline text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full">Tanpa Internet</span>
+                    </button>
+                    <button type="button" id="btn-scan-mode-online" onclick="app.setScanMode('online')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-wand-magic-sparkles"></i>
+                        <span>Mode Online (AI)</span>
+                        <span class="hidden sm:inline text-[10px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-full">Otomatis</span>
+                    </button>
+                </div>
+
+                <!-- Pilih Siswa Target -->
+                <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-indigo-900">
+                        <i class="fas fa-user-graduate text-indigo-600"></i>
+                        <label for="scan-student-select" class="text-sm font-semibold">Simpan ke Baris Siswa:</label>
+                    </div>
+                    <select id="scan-student-select" onchange="app.onScanStudentChange()" class="w-full sm:w-64 px-3 py-2 text-sm bg-white border border-indigo-200 rounded-lg font-medium text-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </select>
+                </div>
+
+                <!-- Tahap 1: Input Gambar (Kamera / Upload) -->
+                <div id="scan-step-capture" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" onclick="app.startLJKCamera()" class="p-4 border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50 rounded-xl flex flex-col items-center justify-center gap-2 transition text-indigo-700">
+                            <i class="fas fa-video text-2xl"></i>
+                            <span class="font-semibold text-sm">Buka Kamera Langsung</span>
+                            <span class="text-xs text-gray-500 text-center">Arahkan kamera ke bagian Pilihan Ganda LJK</span>
+                        </button>
+                        <label class="p-4 border-2 border-dashed border-purple-300 hover:border-purple-500 bg-purple-50/40 hover:bg-purple-50 rounded-xl flex flex-col items-center justify-center gap-2 transition text-purple-700 cursor-pointer">
+                            <i class="fas fa-image text-2xl"></i>
+                            <span class="font-semibold text-sm">Foto / Unggah Gambar LJK</span>
+                            <span class="text-xs text-gray-500 text-center">Ambil dari kamera HP atau pilih file galeri</span>
+                            <input type="file" id="scan-ljk-file" accept="image/*" capture="environment" class="hidden" onchange="app.handleLJKFileUpload(event)">
+                        </label>
+                    </div>
+
+                    <!-- Area Live Camera -->
+                    <div id="scan-camera-wrapper" class="hidden relative rounded-xl overflow-hidden bg-black border border-gray-800">
+                        <video id="scan-video" autoplay playsinline class="w-full max-h-[45vh] object-contain mx-auto"></video>
+                        <!-- Panduan Bingkai LJK -->
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center p-4">
+                            <div class="w-full h-full border-2 border-dashed border-emerald-400/90 rounded-lg flex flex-col justify-between p-2">
+                                <span class="self-center bg-black/60 text-emerald-300 text-[11px] font-semibold px-2.5 py-1 rounded-full">Posisikan bagian I. Pilihan Ganda di dalam kotak</span>
+                                <span class="self-center bg-black/60 text-white/90 text-[10px] px-2 py-0.5 rounded">Pastikan cahaya terang & foto tidak buram</span>
+                            </div>
+                        </div>
+                        <div class="p-3 bg-gray-900 flex items-center justify-center gap-3">
+                            <button type="button" onclick="app.captureLJKFromCamera()" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl shadow flex items-center gap-2 text-sm transition">
+                                <i class="fas fa-camera"></i> Ambil Foto & Scan
+                            </button>
+                            <button type="button" onclick="app.stopLJKCamera()" class="px-4 py-2.5 bg-gray-700 hover:bg-gray-600 text-white font-medium rounded-xl text-sm transition">
+                                Tutup Kamera
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 flex items-start gap-2.5">
+                        <i class="fas fa-lightbulb text-amber-500 mt-0.5 text-sm"></i>
+                        <div id="scan-mode-tip">
+                            <strong>Tips Mode Offline (OMR):</strong> Foto tegak lurus area <strong>I. Pilihan Ganda</strong> dengan cahaya terang. Setelah foto diambil, Anda cukup menyeret 4 titik sudut agar pas dengan batas tabel No. 1–40.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tahap 1B: Kalibrasi 4 Sudut Grid (Khusus Mode Offline OMR) -->
+                <div id="scan-step-calibrate" class="hidden space-y-3">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-start gap-2">
+                            <i class="fas fa-crosshairs text-emerald-600 mt-0.5 text-sm"></i>
+                            <span>Seret <strong>4 titik hijau</strong> ke sudut luar tabel Pilihan Ganda (<strong>Kiri-Atas No.1</strong> hingga <strong>Kanan-Bawah No.40</strong>) sampai kotak A-B-C-D sejajar.</span>
+                        </div>
+                        <button type="button" onclick="app.resetScanView()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 whitespace-nowrap underline self-end sm:self-center">
+                            Ganti Foto
+                        </button>
+                    </div>
+
+                    <!-- Canvas Interaktif Kalibrasi -->
+                    <div class="relative bg-gray-900 rounded-xl overflow-hidden border border-gray-300 flex items-center justify-center touch-none select-none">
+                        <canvas id="scan-omr-canvas" class="max-w-full max-h-[48vh] block cursor-crosshair touch-none"></canvas>
+                    </div>
+
+                    <!-- Kontrol Sensitivitas & Proporsi Grid -->
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label for="omr-sensitivity" class="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+                                <i class="fas fa-sliders-h text-emerald-600"></i> Sensitivitas Tinta/Pensil:
+                                <span id="omr-sensitivity-val" class="text-emerald-700 font-bold">Sedang</span>
+                            </label>
+                            <input type="range" id="omr-sensitivity" min="1" max="10" value="5" oninput="app.updateOMRSensitivity(this.value)" class="w-full sm:w-48 accent-emerald-600">
+                        </div>
+
+                        <details class="text-xs text-gray-600">
+                            <summary class="cursor-pointer font-semibold text-gray-700 hover:text-indigo-600 select-none">
+                                <i class="fas fa-cog mr-1"></i> Penyesuaian Halus Proporsi Tabel (Opsional)
+                            </summary>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2.5 pt-2.5 border-t border-gray-200">
+                                <div>
+                                    <label class="block text-[11px] font-medium mb-1">Jarak Antar Kolom (<span id="omr-gap-val">9.8</span>%)</label>
+                                    <input type="range" id="omr-gap-ratio" min="4" max="16" step="0.2" value="9.8" oninput="app.updateOMRGridConfig()" class="w-full accent-indigo-600">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium mb-1">Lebar Kolom No (<span id="omr-no-val">24</span>%)</label>
+                                    <input type="range" id="omr-no-ratio" min="15" max="35" step="1" value="24" oninput="app.updateOMRGridConfig()" class="w-full accent-indigo-600">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium mb-1">Tinggi Header (<span id="omr-header-val">9.1</span>%)</label>
+                                    <input type="range" id="omr-header-ratio" min="0" max="16" step="0.3" value="9.1" oninput="app.updateOMRGridConfig()" class="w-full accent-indigo-600">
+                                </div>
+                            </div>
+                            <div class="mt-2 flex justify-end">
+                                <button type="button" onclick="app.resetOMRGridDefaults()" class="text-[11px] text-gray-500 hover:text-gray-800 underline">Reset ke Default LJK</button>
+                            </div>
+                        </details>
+                    </div>
+
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="app.resetScanView()" class="px-4 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-medium rounded-xl transition">
+                            Batal
+                        </button>
+                        <button type="button" onclick="app.runOfflineOMR()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow flex items-center gap-2 transition">
+                            <i class="fas fa-bolt"></i> Proses Scan Offline
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tahap 2: Loading Analisis AI -->
+                <div id="scan-step-loading" class="hidden py-10 flex flex-col items-center justify-center text-center space-y-4">
+                    <div class="relative">
+                        <div class="w-16 h-16 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
+                        <i class="fas fa-microchip text-indigo-600 text-xl absolute inset-0 flex items-center justify-center"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-gray-800 text-base">Membaca Lembar Jawaban...</h4>
+                        <p class="text-xs text-gray-500 mt-1">AI sedang mendeteksi tanda silang/lingkaran pada setiap nomor pilihan ganda.</p>
+                    </div>
+                </div>
+
+                <!-- Tahap 3: Review & Koreksi Hasil Scan -->
+                <div id="scan-step-review" class="hidden space-y-4">
+                    <div class="flex flex-col md:flex-row gap-4 items-start bg-gray-50 p-3.5 rounded-xl border border-gray-200">
+                        <img id="scan-preview-img" src="" alt="Preview LJK" class="w-full md:w-44 h-36 object-cover rounded-lg border border-gray-300 bg-white flex-shrink-0">
+                        <div class="flex-1 w-full space-y-2.5">
+                            <div class="flex items-center justify-between flex-wrap gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-100 px-2.5 py-1 rounded-full">
+                                    <i class="fas fa-check-circle mr-1"></i> <span id="scan-detected-summary">Hasil Terdeteksi</span>
+                                </span>
+                                <div class="flex items-center gap-3">
+                                    <button type="button" id="btn-scan-recalibrate" onclick="app.backToCalibration()" class="hidden text-xs text-emerald-700 hover:text-emerald-900 font-semibold flex items-center gap-1">
+                                        <i class="fas fa-crosshairs"></i> Sesuaikan Grid
+                                    </button>
+                                    <button type="button" onclick="app.resetScanView()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1">
+                                        <i class="fas fa-redo"></i> Scan Ulang Foto
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="scan-name-box">
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Terbaca di LJK (Opsional):</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="scan-detected-name" class="flex-1 px-3 py-1.5 text-sm border rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Tidak terbaca / biarkan kosong">
+                                    <label class="inline-flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer select-none whitespace-nowrap">
+                                        <input type="checkbox" id="scan-use-name" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                        Ganti Nama
+                                    </label>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-gray-500">Periksa hasil di bawah ini. Ketuk huruf <strong>A/B/C/D</strong> atau <strong>Kosong (-)</strong> jika perlu koreksi cepat sebelum diterapkan.</p>
+                        </div>
+                    </div>
+
+                    <!-- Grid Verifikasi Jawaban PG -->
+                    <div id="scan-review-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 max-h-[34vh] overflow-y-auto pr-1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div id="scan-modal-footer" class="hidden px-5 py-3.5 bg-gray-50 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+                <button type="button" onclick="app.resetScanView()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-medium rounded-lg transition">
+                    Batal / Ulang
+                </button>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="app.applyScannedLJK(false)" class="px-4 py-2 bg-primary hover:bg-sky-600 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <i class="fas fa-check"></i> Terapkan & Tutup
+                    </button>
+                    <button type="button" onclick="app.applyScannedLJK(true)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <i class="fas fa-forward"></i> Terapkan & Siswa Berikutnya
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="toast">Notifikasi</div>
 
     <script>
@@ -681,6 +904,30 @@
             analysisResult: null, studentGrades: [],
             currentUser: null, 
             charts: {}, 
+            scanState: {
+                mode: 'offline',
+                stream: null,
+                targetIdx: 0,
+                detectedName: '',
+                detectedMap: {},
+                pgIndices: [],
+                imageDataUrl: '',
+                imageObj: null,
+                corners: [
+                    { x: 0.03, y: 0.16 },
+                    { x: 0.96, y: 0.16 },
+                    { x: 0.96, y: 0.37 },
+                    { x: 0.03, y: 0.37 }
+                ],
+                draggingCorner: -1,
+                omrEventsBound: false,
+                sensitivity: 5,
+                gridConfig: {
+                    gapRatio: 0.098,
+                    noColRatio: 0.24,
+                    headerRatio: 0.091
+                }
+            },
 
             async init() {
                 document.getElementById('loading-overlay').classList.remove('hidden');
@@ -1317,23 +1564,14 @@
                         let importedCount = 0;
                         for(let i = headerRowIndex + 1; i < json.length; i++) {
                             const row = json[i];
-                            if (!row || !row[0]) continue;
-                            
-                            let no = parseInt(row[0]);
-                            
-                            if (no > this.state.config.jmlSoal) continue;
+                            if (!row || row.length === 0) continue;
 
-                            let tipe = row[1] ? row[1].toString().trim() : 'PG';
-                            if(tipe.toLowerCase().includes('esai')) tipe = 'Esai';
-                            else if(tipe.toLowerCase().includes('isian')) tipe = 'Isian';
-                            else tipe = 'PG';
-                            
-                            let jawaban = row[2] ? row[2].toString().trim().toUpperCase() : '';
-                            
-                            let targetIndex = no - 1;
-                            if(this.state.kunci[targetIndex]) {
-                                this.state.kunci[targetIndex].tipe = tipe;
-                                this.state.kunci[targetIndex].jawaban = jawaban;
+                            const no = parseInt(row[0], 10);
+                            if (!isNaN(no) && no >= 1 && no <= this.state.config.jmlSoal) {
+                                const rawTipe = (row[1] || 'PG').toString().trim();
+                                const tipe = ['PG', 'Isian', 'Esai'].find(t => t.toLowerCase() === rawTipe.toLowerCase()) || 'PG';
+                                const jawaban = row[2] !== undefined && row[2] !== null ? row[2].toString().trim().toUpperCase() : '';
+                                this.state.kunci[no - 1] = { no, tipe, jawaban };
                                 importedCount++;
                             }
                         }
@@ -1353,23 +1591,920 @@
                 };
                 reader.readAsArrayBuffer(file);
             },
-            
+
             renderJawabanTable() {
-                const thead = document.getElementById('table-jawaban-header'); const tbody = document.getElementById('table-jawaban-body');
-                let thHtml = `<th class="px-4 py-3 bg-gray-100 sticky left-0 z-20 w-12 text-center border-r">No</th><th class="px-4 py-3 bg-gray-100 sticky left-12 z-20 min-w-[150px] border-r">Nama Siswa</th>`;
-                for(let i=0; i<this.state.config.jmlSoal; i++) thHtml += `<th class="px-2 py-3 text-center border-r w-10">${i+1}</th>`;
-                thead.innerHTML = thHtml; tbody.innerHTML = '';
-                this.state.jawabanSiswa.forEach((s, i) => {
-                    let tdHtml = `<td class="px-4 py-2 text-center sticky left-0 bg-white z-10 border-r">${i+1}</td><td class="px-4 py-2 sticky left-12 bg-white z-10 border-r"><input type="text" class="p-1 border-b w-full ans-name" value="${s.nama}"></td>`;
-                    for(let j=0; j<this.state.config.jmlSoal; j++) tdHtml += `<td class="px-1 py-1 border-r"><input type="text" class="w-8 p-1 text-center border rounded uppercase ans-val" data-sidx="${i}" data-qidx="${j}" value="${s.jawaban[j]||''}"></td>`;
-                    tbody.innerHTML += `<tr class="border-b hover:bg-gray-50">${tdHtml}</tr>`;
+                const theadRow = document.getElementById('table-jawaban-header');
+                const tbody = document.getElementById('table-jawaban-body');
+                if (!theadRow || !tbody) return;
+
+                const jmlSoal = this.state.config.jmlSoal;
+                let headHtml = `
+                    <th class="px-3 py-2 text-center border-r bg-gray-50 w-12">No</th>
+                    <th class="px-3 py-2 border-r bg-gray-50 min-w-[210px]">Nama Siswa</th>
+                `;
+                for (let q = 0; q < jmlSoal; q++) {
+                    const tipe = this.state.kunci[q]?.tipe || 'PG';
+                    headHtml += `<th class="px-1 py-2 text-center border-r min-w-[46px]" title="Soal ${q + 1} (${tipe})">${q + 1}<div class="text-[9px] font-normal text-gray-400">${tipe}</div></th>`;
+                }
+                theadRow.innerHTML = headHtml;
+
+                tbody.innerHTML = '';
+                this.state.jawabanSiswa.forEach((s, sIdx) => {
+                    let rowHtml = `
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="px-3 py-2 text-center border-r text-gray-500 font-medium">${sIdx + 1}</td>
+                            <td class="px-2 py-1.5 border-r">
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="app.openScanLJKModal(${sIdx})" class="p-1.5 text-indigo-600 hover:bg-indigo-100 rounded-md transition flex-shrink-0" title="Scan LJK PG untuk ${s.nama || 'Siswa ' + (sIdx + 1)}">
+                                        <i class="fas fa-camera text-xs"></i>
+                                    </button>
+                                    <input type="text" class="w-full px-2 py-1 text-sm border rounded focus:ring-1 focus:ring-primary outline-none ans-name" data-sidx="${sIdx}" value="${(s.nama || '').replace(/"/g, '&quot;')}">
+                                </div>
+                            </td>
+                    `;
+                    for (let q = 0; q < jmlSoal; q++) {
+                        const val = s.jawaban[q] !== undefined ? s.jawaban[q] : '';
+                        rowHtml += `
+                            <td class="p-1 border-r text-center">
+                                <input type="text" class="w-10 px-1 py-1 text-center text-sm uppercase border rounded focus:ring-1 focus:ring-primary outline-none ans-val" data-sidx="${sIdx}" data-qidx="${q}" value="${String(val).replace(/"/g, '&quot;')}">
+                            </td>
+                        `;
+                    }
+                    rowHtml += `</tr>`;
+                    tbody.innerHTML += rowHtml;
                 });
             },
-            saveJawaban() {
-                const names = document.querySelectorAll('.ans-name'); const inputs = document.querySelectorAll('.ans-val');
-                names.forEach((el, i) => { this.state.jawabanSiswa[i].nama = el.value.trim(); });
-                inputs.forEach(el => { this.state.jawabanSiswa[el.dataset.sidx].jawaban[el.dataset.qidx] = el.value.trim().toUpperCase(); });
-                this.saveData(); showToast("Jawaban Disimpan!");
+
+            saveJawaban(silent = false) {
+                const nameInputs = document.querySelectorAll('.ans-name');
+                if (nameInputs.length > 0) {
+                    nameInputs.forEach(el => {
+                        const sIdx = parseInt(el.dataset.sidx, 10);
+                        if (this.state.jawabanSiswa[sIdx]) {
+                            this.state.jawabanSiswa[sIdx].nama = el.value.trim() || `Siswa ${sIdx + 1}`;
+                        }
+                    });
+                    const valInputs = document.querySelectorAll('.ans-val');
+                    valInputs.forEach(el => {
+                        const sIdx = parseInt(el.dataset.sidx, 10);
+                        const qIdx = parseInt(el.dataset.qidx, 10);
+                        if (this.state.jawabanSiswa[sIdx]) {
+                            this.state.jawabanSiswa[sIdx].jawaban[qIdx] = el.value.trim().toUpperCase();
+                        }
+                    });
+                    this.saveData();
+                }
+                if (!silent) showToast("Jawaban Siswa Disimpan!");
+            },
+
+            // ================== SISTEM SCAN LJK PILIHAN GANDA (OFFLINE OMR & ONLINE AI) ==================
+            openScanLJKModal(studentIdx = null) {
+                // Simpan perubahan manual yang mungkin sedang diketik di tabel sebelum membuka modal
+                this.saveJawaban(true);
+
+                // Muat preferensi mode & kalibrasi OMR terakhir jika ada
+                this.loadOMRPrefs();
+
+                // Tentukan daftar index soal yang bertipe PG
+                this.scanState.pgIndices = [];
+                this.state.kunci.forEach((k, idx) => {
+                    if (k.tipe === 'PG') this.scanState.pgIndices.push(idx);
+                });
+
+                if (this.scanState.pgIndices.length === 0) {
+                    showToast("Tidak ada soal bertipe Pilihan Ganda (PG) pada Kunci Jawaban!", true);
+                    return;
+                }
+
+                // Jika studentIdx tidak ditentukan, pilih siswa pertama yang jawaban PG-nya masih kosong
+                if (studentIdx === null || studentIdx === undefined) {
+                    const firstEmptyIdx = this.state.jawabanSiswa.findIndex(s =>
+                        this.scanState.pgIndices.every(qIdx => !s.jawaban[qIdx])
+                    );
+                    this.scanState.targetIdx = firstEmptyIdx !== -1 ? firstEmptyIdx : 0;
+                } else {
+                    this.scanState.targetIdx = studentIdx;
+                }
+
+                this.populateScanStudentSelect();
+                this.setScanMode(this.scanState.mode, false);
+                this.resetScanView();
+
+                const m = document.getElementById('scan-ljk-modal');
+                const c = document.getElementById('scan-ljk-content');
+                m.classList.remove('hidden'); void m.offsetWidth;
+                m.classList.remove('opacity-0'); c.classList.remove('scale-95');
+            },
+
+            loadOMRPrefs() {
+                try {
+                    const saved = localStorage.getItem('eduAnalisaOMRPrefs');
+                    if (saved) {
+                        const prefs = JSON.parse(saved);
+                        if (prefs.mode === 'offline' || prefs.mode === 'online') {
+                            this.scanState.mode = prefs.mode;
+                        }
+                        if (Array.isArray(prefs.corners) && prefs.corners.length === 4) {
+                            this.scanState.corners = prefs.corners;
+                        }
+                        if (prefs.sensitivity) this.scanState.sensitivity = prefs.sensitivity;
+                        if (prefs.gridConfig) {
+                            this.scanState.gridConfig = { ...this.scanState.gridConfig, ...prefs.gridConfig };
+                        }
+                    } else if (!navigator.onLine) {
+                        this.scanState.mode = 'offline';
+                    }
+                } catch (e) {
+                    console.error("Load OMR prefs error:", e);
+                }
+            },
+
+            saveOMRPrefs() {
+                try {
+                    localStorage.setItem('eduAnalisaOMRPrefs', JSON.stringify({
+                        mode: this.scanState.mode,
+                        corners: this.scanState.corners,
+                        sensitivity: this.scanState.sensitivity,
+                        gridConfig: this.scanState.gridConfig
+                    }));
+                } catch (e) {}
+            },
+
+            setScanMode(mode, shouldSave = true) {
+                this.scanState.mode = mode;
+                const btnOff = document.getElementById('btn-scan-mode-offline');
+                const btnOn = document.getElementById('btn-scan-mode-online');
+                const tip = document.getElementById('scan-mode-tip');
+
+                if (mode === 'offline') {
+                    btnOff.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-emerald-700 shadow-sm";
+                    btnOn.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-gray-600 hover:text-gray-800";
+                    if (tip) {
+                        tip.innerHTML = '<strong>Tips Mode Offline (OMR):</strong> Bekerja <strong>100% tanpa internet</strong>. Foto tegak lurus area <strong>I. Pilihan Ganda</strong> dengan cahaya merata, lalu sejajarkan 4 titik sudut ke batas tabel No. 1–40.';
+                    }
+                } else {
+                    btnOn.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-indigo-700 shadow-sm";
+                    btnOff.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-gray-600 hover:text-gray-800";
+                    if (tip) {
+                        tip.innerHTML = '<strong>Tips Mode Online (AI):</strong> Membutuhkan koneksi internet. Pembacaan otomatis tanpa kalibrasi grid, serta dapat membaca tulisan tangan pada kolom <strong>Nama</strong>.';
+                    }
+                }
+                if (shouldSave) this.saveOMRPrefs();
+            },
+
+            closeScanLJKModal() {
+                this.stopLJKCamera();
+                const m = document.getElementById('scan-ljk-modal');
+                const c = document.getElementById('scan-ljk-content');
+                m.classList.add('opacity-0'); c.classList.add('scale-95');
+                setTimeout(() => m.classList.add('hidden'), 300);
+            },
+
+            populateScanStudentSelect() {
+                const sel = document.getElementById('scan-student-select');
+                if (!sel) return;
+                sel.innerHTML = '';
+                this.state.jawabanSiswa.forEach((s, idx) => {
+                    const filledCount = this.scanState.pgIndices.filter(qIdx => s.jawaban[qIdx]).length;
+                    const statusTxt = filledCount > 0 ? ` (${filledCount}/${this.scanState.pgIndices.length} terisi)` : ' (Kosong)';
+                    sel.innerHTML += `<option value="${idx}" ${idx === this.scanState.targetIdx ? 'selected' : ''}>${idx + 1}. ${s.nama || 'Siswa ' + (idx + 1)}${statusTxt}</option>`;
+                });
+            },
+
+            onScanStudentChange() {
+                const sel = document.getElementById('scan-student-select');
+                if (sel) this.scanState.targetIdx = parseInt(sel.value, 10);
+            },
+
+            resetScanView() {
+                this.stopLJKCamera();
+                this.scanState.detectedName = '';
+                this.scanState.detectedMap = {};
+                document.getElementById('scan-step-capture').classList.remove('hidden');
+                document.getElementById('scan-step-calibrate').classList.add('hidden');
+                document.getElementById('scan-step-loading').classList.add('hidden');
+                document.getElementById('scan-step-review').classList.add('hidden');
+                document.getElementById('scan-modal-footer').classList.add('hidden');
+                const fileInput = document.getElementById('scan-ljk-file');
+                if (fileInput) fileInput.value = '';
+            },
+
+            async startLJKCamera() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showToast("Browser tidak mendukung kamera langsung. Gunakan tombol Unggah Gambar.", true);
+                    return;
+                }
+                try {
+                    this.stopLJKCamera();
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                        audio: false
+                    });
+                    this.scanState.stream = stream;
+                    const video = document.getElementById('scan-video');
+                    video.srcObject = stream;
+                    document.getElementById('scan-camera-wrapper').classList.remove('hidden');
+                } catch (err) {
+                    console.error("Camera error:", err);
+                    showToast("Gagal mengakses kamera. Pastikan izin kamera diberikan atau unggah foto.", true);
+                }
+            },
+
+            stopLJKCamera() {
+                if (this.scanState.stream) {
+                    this.scanState.stream.getTracks().forEach(track => track.stop());
+                    this.scanState.stream = null;
+                }
+                const video = document.getElementById('scan-video');
+                if (video) video.srcObject = null;
+                const wrap = document.getElementById('scan-camera-wrapper');
+                if (wrap) wrap.classList.add('hidden');
+            },
+
+            captureLJKFromCamera() {
+                const video = document.getElementById('scan-video');
+                if (!video || !video.videoWidth) {
+                    showToast("Kamera belum siap, coba sesaat lagi.", true);
+                    return;
+                }
+                const canvas = document.createElement('canvas');
+                const maxDim = 1600;
+                let w = video.videoWidth;
+                let h = video.videoHeight;
+                if (w > maxDim || h > maxDim) {
+                    const ratio = Math.min(maxDim / w, maxDim / h);
+                    w = Math.round(w * ratio);
+                    h = Math.round(h * ratio);
+                }
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, w, h);
+
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+                this.stopLJKCamera();
+                this.processLJKDataUrl(dataUrl);
+            },
+
+            handleLJKFileUpload(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const maxDim = 1600;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            const ratio = Math.min(maxDim / w, maxDim / h);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
+                        }
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+                        this.processLJKDataUrl(dataUrl);
+                    };
+                    img.onerror = () => showToast("Gagal memuat gambar LJK.", true);
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+                event.target.value = '';
+            },
+
+            async processLJKDataUrl(dataUrl) {
+                this.scanState.imageDataUrl = dataUrl;
+                document.getElementById('scan-step-capture').classList.add('hidden');
+
+                // Jika mode OFFLINE, masuk ke tahap kalibrasi 4 sudut OMR lokal
+                if (this.scanState.mode === 'offline') {
+                    this.initOMRCalibration(dataUrl);
+                    return;
+                }
+
+                // Mode ONLINE (AI Gemini)
+                document.getElementById('scan-step-loading').classList.remove('hidden');
+                document.getElementById('scan-preview-img').src = dataUrl;
+
+                const base64Data = dataUrl.split(',')[1];
+                try {
+                    const result = await this.analyzeLJKWithGemini(base64Data);
+                    this.scanState.detectedName = (result.namaSiswa || '').trim();
+                    this.scanState.detectedMap = {};
+
+                    if (Array.isArray(result.jawaban)) {
+                        result.jawaban.forEach(item => {
+                            const num = parseInt(item.nomor, 10);
+                            const ans = (item.pilihan || '').toString().trim().toUpperCase();
+                            if (!isNaN(num) && ['A', 'B', 'C', 'D'].includes(ans)) {
+                                this.scanState.detectedMap[num] = ans;
+                            }
+                        });
+                    }
+
+                    this.renderScanReview();
+                    document.getElementById('scan-step-loading').classList.add('hidden');
+                    document.getElementById('scan-step-review').classList.remove('hidden');
+                    document.getElementById('scan-modal-footer').classList.remove('hidden');
+                } catch (err) {
+                    console.error("Scan LJK error:", err);
+                    showToast("Gagal memindai AI. Coba beralih ke Mode Offline (OMR) jika internet bermasalah.", true);
+                    this.resetScanView();
+                }
+            },
+
+            // ================== ENGINE OMR OFFLINE (TANPA INTERNET) ==================
+            initOMRCalibration(dataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                    this.scanState.imageObj = img;
+
+                    // Sinkronkan kontrol slider dengan state
+                    document.getElementById('omr-sensitivity').value = this.scanState.sensitivity;
+                    this.updateOMRSensitivity(this.scanState.sensitivity, false);
+
+                    document.getElementById('omr-gap-ratio').value = (this.scanState.gridConfig.gapRatio * 100).toFixed(1);
+                    document.getElementById('omr-no-ratio').value = Math.round(this.scanState.gridConfig.noColRatio * 100);
+                    document.getElementById('omr-header-ratio').value = (this.scanState.gridConfig.headerRatio * 100).toFixed(1);
+                    document.getElementById('omr-gap-val').innerText = (this.scanState.gridConfig.gapRatio * 100).toFixed(1);
+                    document.getElementById('omr-no-val').innerText = Math.round(this.scanState.gridConfig.noColRatio * 100);
+                    document.getElementById('omr-header-val').innerText = (this.scanState.gridConfig.headerRatio * 100).toFixed(1);
+
+                    document.getElementById('scan-step-calibrate').classList.remove('hidden');
+                    document.getElementById('scan-step-review').classList.add('hidden');
+                    document.getElementById('scan-modal-footer').classList.add('hidden');
+
+                    this.bindOMRCanvasEvents();
+                    this.renderOMRCanvas();
+                };
+                img.onerror = () => {
+                    showToast("Gagal memuat gambar untuk kalibrasi OMR.", true);
+                    this.resetScanView();
+                };
+                img.src = dataUrl;
+            },
+
+            backToCalibration() {
+                if (!this.scanState.imageObj) {
+                    this.resetScanView();
+                    return;
+                }
+                document.getElementById('scan-step-review').classList.add('hidden');
+                document.getElementById('scan-modal-footer').classList.add('hidden');
+                document.getElementById('scan-step-calibrate').classList.remove('hidden');
+                this.renderOMRCanvas();
+            },
+
+            updateOMRSensitivity(val, save = true) {
+                const v = parseInt(val, 10) || 5;
+                this.scanState.sensitivity = v;
+                const label = v <= 3 ? 'Rendah (Tinta Tebal)' : (v <= 7 ? 'Sedang (Standar)' : 'Tinggi (Pensil Tipis)');
+                const el = document.getElementById('omr-sensitivity-val');
+                if (el) el.innerText = `${label} (${v}/10)`;
+                if (save) this.saveOMRPrefs();
+            },
+
+            updateOMRGridConfig() {
+                const gap = parseFloat(document.getElementById('omr-gap-ratio').value) / 100;
+                const noCol = parseFloat(document.getElementById('omr-no-ratio').value) / 100;
+                const hdr = parseFloat(document.getElementById('omr-header-ratio').value) / 100;
+                this.scanState.gridConfig = { gapRatio: gap, noColRatio: noCol, headerRatio: hdr };
+                document.getElementById('omr-gap-val').innerText = (gap * 100).toFixed(1);
+                document.getElementById('omr-no-val').innerText = Math.round(noCol * 100);
+                document.getElementById('omr-header-val').innerText = (hdr * 100).toFixed(1);
+                this.saveOMRPrefs();
+                this.renderOMRCanvas();
+            },
+
+            resetOMRGridDefaults() {
+                this.scanState.gridConfig = { gapRatio: 0.098, noColRatio: 0.24, headerRatio: 0.091 };
+                this.scanState.corners = [
+                    { x: 0.03, y: 0.16 },
+                    { x: 0.96, y: 0.16 },
+                    { x: 0.96, y: 0.37 },
+                    { x: 0.03, y: 0.37 }
+                ];
+                document.getElementById('omr-gap-ratio').value = "9.8";
+                document.getElementById('omr-no-ratio').value = "24";
+                document.getElementById('omr-header-ratio').value = "9.1";
+                this.updateOMRGridConfig();
+            },
+
+            // Transformasi Perspektif (Homography) dari koordinat tabel (u, v) [0..1] ke piksel gambar
+            computeProjectiveTransform(corners, width, height) {
+                const x0 = corners[0].x * width, y0 = corners[0].y * height;
+                const x1 = corners[1].x * width, y1 = corners[1].y * height;
+                const x2 = corners[2].x * width, y2 = corners[2].y * height;
+                const x3 = corners[3].x * width, y3 = corners[3].y * height;
+
+                const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+                const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+                const det = dx1 * dy2 - dx2 * dy1;
+
+                if (Math.abs(det) < 1e-5) {
+                    // Fallback bilinear jika bentuk paralel sempurna
+                    return (u, v) => ({
+                        x: (1 - u) * (1 - v) * x0 + u * (1 - v) * x1 + u * v * x2 + (1 - u) * v * x3,
+                        y: (1 - u) * (1 - v) * y0 + u * (1 - v) * y1 + u * v * y2 + (1 - u) * v * y3
+                    });
+                }
+
+                const g = (dx3 * dy2 - dx2 * dy3) / det;
+                const h = (dx1 * dy3 - dx3 * dy1) / det;
+                const a = x1 - x0 + g * x1;
+                const b = x3 - x0 + h * x3;
+                const c = x0;
+                const d = y1 - y0 + g * y1;
+                const e = y3 - y0 + h * y3;
+                const f = y0;
+
+                return (u, v) => {
+                    const denom = g * u + h * v + 1;
+                    return {
+                        x: (a * u + b * v + c) / denom,
+                        y: (d * u + e * v + f) / denom
+                    };
+                };
+            },
+
+            // Menghitung koordinat relatif (u0, v0, u1, v1) setiap sel A/B/C/D pada format LJK 4 kolom (1-40)
+            getOMRCellRects() {
+                const { gapRatio, noColRatio, headerRatio } = this.scanState.gridConfig;
+                const tableW = (1 - 3 * gapRatio) / 4;
+                const rowH = (1 - headerRatio) / 10;
+                const optW = (tableW * (1 - noColRatio)) / 4;
+                const choices = ['A', 'B', 'C', 'D'];
+                const cells = [];
+
+                for (let block = 0; block < 4; block++) {
+                    const blockU = block * (tableW + gapRatio);
+                    const optStartU = blockU + tableW * noColRatio;
+                    for (let row = 0; row < 10; row++) {
+                        const qNo = block * 10 + row + 1;
+                        const v0 = headerRatio + row * rowH;
+                        const v1 = v0 + rowH;
+                        const rowCells = choices.map((ch, cIdx) => ({
+                            choice: ch,
+                            u0: optStartU + cIdx * optW,
+                            u1: optStartU + (cIdx + 1) * optW,
+                            v0,
+                            v1
+                        }));
+                        cells.push({ qNo, block, row, blockU, tableW, rowCells });
+                    }
+                }
+                return { cells, tableW, gapRatio, headerRatio, rowH, noColRatio };
+            },
+
+            renderOMRCanvas() {
+                const canvas = document.getElementById('scan-omr-canvas');
+                const img = this.scanState.imageObj;
+                if (!canvas || !img) return;
+
+                const maxW = 900;
+                const scale = Math.min(1, maxW / img.width);
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                const project = this.computeProjectiveTransform(this.scanState.corners, canvas.width, canvas.height);
+                const { cells, tableW, gapRatio, headerRatio } = this.getOMRCellRects();
+                const pgSet = new Set(this.scanState.pgIndices.map(i => i + 1));
+
+                // Gambar garis bingkai luar 4 sudut
+                ctx.save();
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.95)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                this.scanState.corners.forEach((pt, idx) => {
+                    const px = pt.x * canvas.width;
+                    const py = pt.y * canvas.height;
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.closePath();
+                ctx.stroke();
+
+                // Gambar kisi 4 tabel & kotak pilihan A-D
+                for (let b = 0; b < 4; b++) {
+                    const uL = b * (tableW + gapRatio);
+                    const uR = uL + tableW;
+                    const pTL = project(uL, 0), pTR = project(uR, 0), pBR = project(uR, 1), pBL = project(uL, 1);
+                    ctx.strokeStyle = 'rgba(59, 130, 246, 0.85)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(pTL.x, pTL.y); ctx.lineTo(pTR.x, pTR.y);
+                    ctx.lineTo(pBR.x, pBR.y); ctx.lineTo(pBL.x, pBL.y);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // Garis pemisah header
+                    if (headerRatio > 0) {
+                        const hL = project(uL, headerRatio), hR = project(uR, headerRatio);
+                        ctx.beginPath();
+                        ctx.moveTo(hL.x, hL.y); ctx.lineTo(hR.x, hR.y);
+                        ctx.stroke();
+                    }
+                }
+
+                // Gambar titik tengah tiap kotak A/B/C/D untuk soal PG aktif
+                cells.forEach(item => {
+                    if (!pgSet.has(item.qNo)) return;
+                    item.rowCells.forEach(cell => {
+                        const p0 = project(cell.u0, cell.v0);
+                        const p1 = project(cell.u1, cell.v0);
+                        const p2 = project(cell.u1, cell.v1);
+                        const p3 = project(cell.u0, cell.v1);
+                        ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+                        ctx.closePath();
+                        ctx.stroke();
+                    });
+                });
+
+                // Gambar 4 handle sudut yang bisa diseret
+                const cornerLabels = ['1', '31', '40', '10'];
+                this.scanState.corners.forEach((pt, idx) => {
+                    const px = pt.x * canvas.width;
+                    const py = pt.y * canvas.height;
+                    const isActive = this.scanState.draggingCorner === idx;
+                    const r = isActive ? 15 : 12;
+
+                    ctx.beginPath();
+                    ctx.arc(px, py, r, 0, Math.PI * 2);
+                    ctx.fillStyle = isActive ? '#f59e0b' : '#10b981';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 10px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(cornerLabels[idx], px, py);
+                });
+                ctx.restore();
+            },
+
+            bindOMRCanvasEvents() {
+                if (this.scanState.omrEventsBound) return;
+                const canvas = document.getElementById('scan-omr-canvas');
+                if (!canvas) return;
+                this.scanState.omrEventsBound = true;
+
+                const getPos = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    return {
+                        x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+                        y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height)),
+                        px: (clientX - rect.left) * (canvas.width / rect.width),
+                        py: (clientY - rect.top) * (canvas.height / rect.height)
+                    };
+                };
+
+                const onStart = (e) => {
+                    const pos = getPos(e);
+                    let nearest = -1;
+                    let minDist = 38;
+                    this.scanState.corners.forEach((pt, idx) => {
+                        const dx = pt.x * canvas.width - pos.px;
+                        const dy = pt.y * canvas.height - pos.py;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            nearest = idx;
+                        }
+                    });
+                    if (nearest !== -1) {
+                        this.scanState.draggingCorner = nearest;
+                        if (e.cancelable) e.preventDefault();
+                        this.renderOMRCanvas();
+                    }
+                };
+
+                const onMove = (e) => {
+                    if (this.scanState.draggingCorner === -1) return;
+                    if (e.cancelable) e.preventDefault();
+                    const pos = getPos(e);
+                    this.scanState.corners[this.scanState.draggingCorner] = { x: pos.x, y: pos.y };
+                    this.renderOMRCanvas();
+                };
+
+                const onEnd = () => {
+                    if (this.scanState.draggingCorner !== -1) {
+                        this.scanState.draggingCorner = -1;
+                        this.saveOMRPrefs();
+                        this.renderOMRCanvas();
+                    }
+                };
+
+                canvas.addEventListener('mousedown', onStart);
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onEnd);
+                canvas.addEventListener('touchstart', onStart, { passive: false });
+                canvas.addEventListener('touchmove', onMove, { passive: false });
+                window.addEventListener('touchend', onEnd);
+            },
+
+            runOfflineOMR() {
+                const img = this.scanState.imageObj;
+                if (!img) return;
+
+                // Render gambar ke offscreen canvas beresolusi baik untuk sampling piksel
+                const workCanvas = document.createElement('canvas');
+                workCanvas.width = img.width;
+                workCanvas.height = img.height;
+                const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+                wCtx.drawImage(img, 0, 0);
+                const imgData = wCtx.getImageData(0, 0, workCanvas.width, workCanvas.height).data;
+                const W = workCanvas.width;
+                const H = workCanvas.height;
+
+                const project = this.computeProjectiveTransform(this.scanState.corners, W, H);
+                const { cells } = this.getOMRCellRects();
+                const pgSet = new Set(this.scanState.pgIndices.map(i => i + 1));
+
+                // Parameter sensitivitas (1 = ketat/tebal, 10 = peka/pensil tipis)
+                const sens = this.scanState.sensitivity;
+                const darkDeltaThreshold = 42 - (sens * 2.4); // rentang ~39.6 hingga ~18
+                const minDiffScore = 0.09 - (sens * 0.0065);  // rentang ~0.083 hingga ~0.025
+                const ratioThreshold = 1.45 - (sens * 0.032); // rentang ~1.42 hingga ~1.13
+
+                this.scanState.detectedName = '';
+                this.scanState.detectedMap = {};
+
+                // Siapkan preview canvas dengan tanda kotak hijau pada jawaban terdeteksi
+                const previewCanvas = document.createElement('canvas');
+                previewCanvas.width = W;
+                previewCanvas.height = H;
+                const pCtx = previewCanvas.getContext('2d');
+                pCtx.drawImage(img, 0, 0);
+
+                const sampleGrid = 7; // 7x7 titik sampel per kotak (49 titik di bagian dalam kotak)
+                const inset = 0.18;   // Hindari garis tepi biru kotak
+
+                cells.forEach(item => {
+                    if (!pgSet.has(item.qNo)) return;
+
+                    // 1. Kumpulkan semua sampel luminansi pada baris ini untuk estimasi warna kertas lokal
+                    const rowCellSamples = item.rowCells.map(cell => {
+                        const lums = [];
+                        for (let sy = 0; sy < sampleGrid; sy++) {
+                            const fv = inset + (1 - 2 * inset) * (sy / (sampleGrid - 1));
+                            const v = cell.v0 + fv * (cell.v1 - cell.v0);
+                            for (let sx = 0; sx < sampleGrid; sx++) {
+                                const fu = inset + (1 - 2 * inset) * (sx / (sampleGrid - 1));
+                                const u = cell.u0 + fu * (cell.u1 - cell.u0);
+                                const pt = project(u, v);
+                                const px = Math.max(0, Math.min(W - 1, Math.round(pt.x)));
+                                const py = Math.max(0, Math.min(H - 1, Math.round(pt.y)));
+                                const idx = (py * W + px) * 4;
+                                const r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2];
+                                // Luminansi terbobot (huruf cetak biru muda tetap terlihat terang dibanding tinta hitam/pensil)
+                                const lum = 0.35 * r + 0.45 * g + 0.20 * b;
+                                lums.push(lum);
+                            }
+                        }
+                        return { cell, lums };
+                    });
+
+                    // Estimasi kecerahan kertas lokal (persentil ke-85 dari seluruh sel di baris tersebut)
+                    const allLums = rowCellSamples.flatMap(s => s.lums).sort((a, b) => a - b);
+                    const bgLum = allLums[Math.floor(allLums.length * 0.85)] || 220;
+
+                    // 2. Hitung skor kepadatan tinta/coretan untuk masing-masing pilihan A, B, C, D
+                    const scores = rowCellSamples.map(({ cell, lums }) => {
+                        let inkSum = 0;
+                        for (let i = 0; i < lums.length; i++) {
+                            const diff = bgLum - lums[i];
+                            if (diff > darkDeltaThreshold) {
+                                inkSum += Math.min(1, diff / 90);
+                            }
+                        }
+                        return { choice: cell.choice, cell, score: inkSum / lums.length };
+                    });
+
+                    // 3. Bandingkan skor tertinggi terhadap baseline sel kosong pada baris yang sama
+                    const sorted = [...scores].sort((a, b) => b.score - a.score);
+                    const best = sorted[0];
+                    const second = sorted[1];
+                    const baseline = (sorted[2].score + sorted[3].score) / 2;
+
+                    if ((best.score - baseline) >= minDiffScore && best.score >= (second.score * ratioThreshold + 0.01)) {
+                        this.scanState.detectedMap[item.qNo] = best.choice;
+
+                        // Gambar kotak hijau pada preview agar guru mudah memverifikasi
+                        const c = best.cell;
+                        const p0 = project(c.u0, c.v0), p1 = project(c.u1, c.v0), p2 = project(c.u1, c.v1), p3 = project(c.u0, c.v1);
+                        pCtx.fillStyle = 'rgba(16, 185, 129, 0.32)';
+                        pCtx.strokeStyle = 'rgba(5, 150, 105, 0.95)';
+                        pCtx.lineWidth = Math.max(2, W / 450);
+                        pCtx.beginPath();
+                        pCtx.moveTo(p0.x, p0.y); pCtx.lineTo(p1.x, p1.y);
+                        pCtx.lineTo(p2.x, p2.y); pCtx.lineTo(p3.x, p3.y);
+                        pCtx.closePath();
+                        pCtx.fill();
+                        pCtx.stroke();
+                    }
+                });
+
+                document.getElementById('scan-preview-img').src = previewCanvas.toDataURL('image/jpeg', 0.85);
+                this.renderScanReview();
+                document.getElementById('scan-step-calibrate').classList.add('hidden');
+                document.getElementById('scan-step-review').classList.remove('hidden');
+                document.getElementById('scan-modal-footer').classList.remove('hidden');
+            },
+
+            async analyzeLJKWithGemini(base64Data) {
+                const maxPgNo = Math.max(...this.scanState.pgIndices.map(idx => idx + 1));
+                const pgNumbersList = this.scanState.pgIndices.map(idx => idx + 1).join(', ');
+
+                const prompt = `Anda adalah sistem OMR (Optical Mark Recognition) yang sangat teliti untuk membaca Lembar Jawaban Kerja (LJK) sekolah di Indonesia.
+Format LJK pada gambar memiliki bagian "I. Pilihan Ganda" yang tersusun dalam 4 kolom tabel:
+- Kolom 1: Nomor 1 sampai 10 (kolom kotak huruf A, B, C, D)
+- Kolom 2: Nomor 11 sampai 20 (kolom kotak huruf A, B, C, D)
+- Kolom 3: Nomor 21 sampai 30 (kolom kotak huruf A, B, C, D)
+- Kolom 4: Nomor 31 sampai 40 (kolom kotak huruf A, B, C, D)
+
+Tugas Anda:
+1. Baca tulisan tangan pada kolom "Nama :" di bagian atas lembar jawaban (jika terlihat dan terbaca, jika tidak isi string kosong "").
+2. Periksa setiap nomor soal pilihan ganda yang diminta berikut: [${pgNumbersList}] (maksimal nomor ${maxPgNo}).
+3. Pada setiap nomor, perhatikan kotak huruf A, B, C, atau D mana yang ditandai oleh siswa (bisa berupa tanda silang X, centang, lingkaran, coretan, atau dihitamkan dengan pensil/pulpen).
+4. Jika suatu nomor tidak ada tanda sama sekali, atau kosong, atau dicoret semua tanpa jawaban jelas, isi pilihan dengan string kosong "".
+5. Jika ada tanda coretan pembetulan (misal satu huruf dicoret/dihapus lalu huruf lain disilang lebih jelas), pilih jawaban yang dimaksud siswa.
+6. Kembalikan hasil secara akurat dalam format JSON sesuai skema.`;
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            {
+                                inlineData: {
+                                    mimeType: "image/jpeg",
+                                    data: base64Data
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        temperature: 0.1,
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                namaSiswa: { type: "STRING" },
+                                jawaban: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            nomor: { type: "INTEGER" },
+                                            pilihan: { type: "STRING" }
+                                        },
+                                        required: ["nomor", "pilihan"]
+                                    }
+                                }
+                            },
+                            required: ["namaSiswa", "jawaban"]
+                        }
+                    }
+                };
+
+                const delays = [1000, 2000, 4000];
+                let lastError = null;
+                for (let attempt = 0; attempt <= delays.length; attempt++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        const data = await response.json();
+                        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (!text) throw new Error("Respons AI kosong");
+                        return JSON.parse(text);
+                    } catch (err) {
+                        lastError = err;
+                        if (attempt < delays.length) {
+                            await new Promise(res => setTimeout(res, delays[attempt]));
+                        }
+                    }
+                }
+                throw lastError;
+            },
+
+            renderScanReview() {
+                const nameInput = document.getElementById('scan-detected-name');
+                const useNameCb = document.getElementById('scan-use-name');
+                const nameBox = document.getElementById('scan-name-box');
+                const btnRecal = document.getElementById('btn-scan-recalibrate');
+
+                if (this.scanState.mode === 'offline') {
+                    if (nameBox) nameBox.classList.add('hidden');
+                    if (btnRecal) btnRecal.classList.remove('hidden');
+                    useNameCb.checked = false;
+                } else {
+                    if (nameBox) nameBox.classList.remove('hidden');
+                    if (btnRecal) btnRecal.classList.add('hidden');
+                    nameInput.value = this.scanState.detectedName;
+                    // Centang otomatis "Ganti Nama" jika nama terbaca dan nama saat ini masih default ("Siswa X")
+                    const currentName = (this.state.jawabanSiswa[this.scanState.targetIdx]?.nama || '').trim();
+                    const isDefaultName = /^Siswa\s+\d+$/i.test(currentName) || currentName === '';
+                    useNameCb.checked = Boolean(this.scanState.detectedName && isDefaultName);
+                }
+
+                const grid = document.getElementById('scan-review-grid');
+                grid.innerHTML = '';
+
+                let filledCount = 0;
+                this.scanState.pgIndices.forEach(qIdx => {
+                    const qNo = qIdx + 1;
+                    const ans = this.scanState.detectedMap[qNo] || '';
+                    if (ans) filledCount++;
+
+                    const opts = ['A', 'B', 'C', 'D', ''];
+                    let btnsHtml = opts.map(opt => {
+                        const isActive = ans === opt;
+                        const label = opt === '' ? '-' : opt;
+                        const activeCls = isActive
+                            ? (opt === '' ? 'bg-gray-600 text-white border-gray-600' : 'bg-indigo-600 text-white border-indigo-600 shadow-sm')
+                            : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100';
+                        return `<button type="button" onclick="app.setScannedAnswer(${qNo}, '${opt}')" class="w-7 h-7 text-xs font-bold rounded border transition ${activeCls}">${label}</button>`;
+                    }).join('');
+
+                    grid.innerHTML += `
+                        <div class="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-2.5 py-2 shadow-sm">
+                            <span class="text-xs font-bold text-gray-700 w-7">${qNo}.</span>
+                            <div class="flex items-center gap-1">${btnsHtml}</div>
+                        </div>
+                    `;
+                });
+
+                document.getElementById('scan-detected-summary').innerText = `Terdeteksi ${filledCount} / ${this.scanState.pgIndices.length} Jawaban PG`;
+            },
+
+            setScannedAnswer(qNo, choice) {
+                if (choice === '') {
+                    delete this.scanState.detectedMap[qNo];
+                } else {
+                    this.scanState.detectedMap[qNo] = choice;
+                }
+                this.renderScanReview();
+            },
+
+            applyScannedLJK(goNext = false) {
+                const idx = this.scanState.targetIdx;
+                if (!this.state.jawabanSiswa[idx]) return;
+
+                // Perbarui nama siswa jika dicentang dan tidak kosong
+                const useName = document.getElementById('scan-use-name').checked;
+                const scannedName = document.getElementById('scan-detected-name').value.trim();
+                if (useName && scannedName) {
+                    this.state.jawabanSiswa[idx].nama = scannedName;
+                }
+
+                // Terapkan hanya ke nomor soal bertipe PG (soal Isian/Esai tetap aman)
+                this.scanState.pgIndices.forEach(qIdx => {
+                    const qNo = qIdx + 1;
+                    this.state.jawabanSiswa[idx].jawaban[qIdx] = this.scanState.detectedMap[qNo] || '';
+                });
+
+                this.saveData();
+                this.renderJawabanTable();
+                showToast(`Jawaban PG untuk ${this.state.jawabanSiswa[idx].nama} berhasil diterapkan!`);
+
+                if (goNext) {
+                    if (idx + 1 < this.state.jawabanSiswa.length) {
+                        this.scanState.targetIdx = idx + 1;
+                        this.populateScanStudentSelect();
+                        this.resetScanView();
+                    } else {
+                        showToast("Semua baris siswa telah selesai dipindai!");
+                        this.closeScanLJKModal();
+                    }
+                } else {
+                    this.closeScanLJKModal();
+                }
             },
 
             clearJawaban() {
