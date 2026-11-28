@@ -2821,7 +2821,7 @@ Aturan:
                     }
 
                     const rawTotal = pgScore + esaiScore;
-                    const finalScore = Math.round((rawTotal / totalMaxScore) * 1000) / 10;
+                    const finalScore = Number(((rawTotal / totalMaxScore) * 100).toFixed(2));
                     scoreMatrix.push(rowScores);
                     grades.push({
                         no: s + 1,
@@ -2872,10 +2872,16 @@ Aturan:
 
                     const tkLabel = tk > 0.70 ? 'Mudah' : (tk >= 0.30 ? 'Sedang' : 'Sukar');
                     const dpLabel = dp >= 0.40 ? 'Sangat Baik' : (dp >= 0.30 ? 'Baik' : (dp >= 0.20 ? 'Cukup' : 'Jelek'));
-                    const isValid = rVal >= rTabel;
+                    const valLabel = rVal >= 0.40 ? 'Valid' : (rVal >= 0.20 ? 'Cukup Valid' : 'Tidak Valid');
+                    const isValid = rVal >= 0.20;
 
-                    let rek = 'Diterima';
-                    if (!isValid || dp < 0.20) rek = dp < 0 ? 'Dibuang' : 'Revisi';
+                    // Penentuan Rekomendasi: Dipakai, Direvisi, Dibuang
+                    let rek = 'Dipakai';
+                    if (rVal < 0.20 || dp <= 0) {
+                        rek = 'Dibuang';
+                    } else if (dp < 0.20 || tk > 0.80 || tk < 0.20) {
+                        rek = (dp < 0.10 && tk < 0.25) ? 'Dibuang' : 'Direvisi';
+                    }
 
                     items.push({
                         no: q + 1,
@@ -2885,6 +2891,7 @@ Aturan:
                         dp: Number(dp.toFixed(2)),
                         dpLabel,
                         r: Number(rVal.toFixed(2)),
+                        valLabel,
                         isValid,
                         rek
                     });
@@ -2896,15 +2903,23 @@ Aturan:
                     reliabilitas = (K / (K - 1)) * (1 - (sumItemVar / varTotal));
                 }
                 reliabilitas = Math.max(0, Math.min(1, Number(reliabilitas.toFixed(2))));
+                const relLabel = reliabilitas >= 0.80 ? 'Sangat Tinggi' : (reliabilitas >= 0.60 ? 'Tinggi' : (reliabilitas >= 0.40 ? 'Sedang' : (reliabilitas >= 0.20 ? 'Rendah' : 'Sangat Rendah')));
 
                 const validCount = items.filter(x => x.isValid).length;
-                const avgNilai = Number((grades.reduce((a, b) => a + b.total, 0) / N).toFixed(1));
+                const dipakaiCount = items.filter(x => x.rek === 'Dipakai').length;
+                const direvisiCount = items.filter(x => x.rek === 'Direvisi').length;
+                const dibuangCount = items.filter(x => x.rek === 'Dibuang').length;
+                const avgNilai = Number((grades.reduce((a, b) => a + b.total, 0) / N).toFixed(2));
                 const tuntasCount = grades.filter(g => g.ket === 'Tuntas').length;
 
                 this.analysisResult = {
                     items,
                     reliabilitas,
+                    relLabel,
                     validCount,
+                    dipakaiCount,
+                    direvisiCount,
+                    dibuangCount,
                     avgNilai,
                     tuntasCount,
                     tuntasPct: Number(((tuntasCount / N) * 100).toFixed(1)),
@@ -2933,7 +2948,7 @@ Aturan:
                         <td class="px-6 py-2.5 font-medium text-gray-800">${g.nama}</td>
                         <td class="px-6 py-2.5 text-center">${g.pg}</td>
                         <td class="px-6 py-2.5 text-center">${g.esai}</td>
-                        <td class="px-6 py-2.5 text-center font-bold text-gray-900">${g.total}</td>
+                        <td class="px-6 py-2.5 text-center font-bold text-gray-900">${g.total.toFixed(2)}</td>
                         <td class="px-6 py-2.5 text-center">
                             <span class="px-2.5 py-1 rounded-full text-xs font-bold ${g.ket === 'Tuntas' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${g.ket}</span>
                         </td>
@@ -2944,25 +2959,29 @@ Aturan:
             renderAnalisis() {
                 if (!this.analysisResult) return;
                 const res = this.analysisResult;
+                const totalItems = res.items.length || 1;
+                const pctDipakai = ((res.dipakaiCount / totalItems) * 100).toFixed(1);
+                const pctDirevisi = ((res.direvisiCount / totalItems) * 100).toFixed(1);
+                const pctDibuang = ((res.dibuangCount / totalItems) * 100).toFixed(1);
 
                 const statsEl = document.getElementById('analisis-stats');
                 if (statsEl) {
                     statsEl.innerHTML = `
                         <div class="bg-blue-50 p-4 border border-blue-100 rounded-xl text-center">
-                            <p class="text-xs text-blue-600 font-semibold uppercase">Rata-rata Nilai</p>
-                            <p class="text-2xl font-bold text-blue-900 mt-1">${res.avgNilai}</p>
+                            <p class="text-xs text-blue-600 font-semibold uppercase">Reliabilitas Tes</p>
+                            <p class="text-xl font-bold text-blue-900 mt-1">${res.reliabilitas.toFixed(2)} <span class="text-xs font-medium block text-blue-700">(${res.relLabel})</span></p>
                         </div>
                         <div class="bg-green-50 p-4 border border-green-100 rounded-xl text-center">
-                            <p class="text-xs text-green-600 font-semibold uppercase">Ketuntasan</p>
-                            <p class="text-2xl font-bold text-green-900 mt-1">${res.tuntasPct}%</p>
+                            <p class="text-xs text-green-600 font-semibold uppercase">Soal Layak Dipakai</p>
+                            <p class="text-2xl font-bold text-green-900 mt-1">${res.dipakaiCount} Soal</p>
                         </div>
-                        <div class="bg-purple-50 p-4 border border-purple-100 rounded-xl text-center">
-                            <p class="text-xs text-purple-600 font-semibold uppercase">Soal Valid</p>
-                            <p class="text-2xl font-bold text-purple-900 mt-1">${res.validCount}/${res.items.length}</p>
+                        <div class="bg-amber-50 p-4 border border-amber-100 rounded-xl text-center">
+                            <p class="text-xs text-amber-600 font-semibold uppercase">Soal Direvisi</p>
+                            <p class="text-2xl font-bold text-amber-900 mt-1">${res.direvisiCount} Soal</p>
                         </div>
-                        <div class="bg-orange-50 p-4 border border-orange-100 rounded-xl text-center">
-                            <p class="text-xs text-orange-600 font-semibold uppercase">Reliabilitas</p>
-                            <p class="text-2xl font-bold text-orange-900 mt-1">${res.reliabilitas}</p>
+                        <div class="bg-red-50 p-4 border border-red-100 rounded-xl text-center">
+                            <p class="text-xs text-red-600 font-semibold uppercase">Soal Dibuang</p>
+                            <p class="text-2xl font-bold text-red-900 mt-1">${res.dibuangCount} Soal</p>
                         </div>
                     `;
                 }
@@ -2970,15 +2989,16 @@ Aturan:
                 const tbody = document.getElementById('table-analisis-body');
                 if (tbody) {
                     tbody.innerHTML = res.items.map(it => {
-                        const badgeCls = it.rek === 'Diterima'
+                        const badgeCls = it.rek === 'Dipakai'
                             ? 'bg-green-100 text-green-700'
-                            : (it.rek === 'Revisi' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700');
+                            : (it.rek === 'Direvisi' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700');
+                        const valCls = it.valLabel === 'Valid' ? 'text-green-600' : (it.valLabel === 'Cukup Valid' ? 'text-amber-600' : 'text-red-500');
                         return `
                             <tr class="border-b hover:bg-gray-50">
                                 <td class="px-4 py-2.5 text-center font-semibold">${it.no}</td>
-                                <td class="px-4 py-2.5">${it.tk} <span class="text-xs text-gray-500">(${it.tkLabel})</span></td>
-                                <td class="px-4 py-2.5">${it.dp} <span class="text-xs text-gray-500">(${it.dpLabel})</span></td>
-                                <td class="px-4 py-2.5">${it.r} <span class="text-xs font-semibold ${it.isValid ? 'text-green-600' : 'text-red-500'}">(${it.isValid ? 'Valid' : 'Tidak Valid'})</span></td>
+                                <td class="px-4 py-2.5">${it.tk.toFixed(2)} <span class="text-xs text-gray-500">(${it.tkLabel})</span></td>
+                                <td class="px-4 py-2.5">${it.dp.toFixed(2)} <span class="text-xs text-gray-500">(${it.dpLabel})</span></td>
+                                <td class="px-4 py-2.5">${it.r.toFixed(2)} <span class="text-xs font-semibold ${valCls}">(${it.valLabel})</span></td>
                                 <td class="px-4 py-2.5 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeCls}">${it.rek}</span></td>
                             </tr>
                         `;
@@ -2987,14 +3007,14 @@ Aturan:
 
                 const deskEl = document.getElementById('analisis-deskripsi');
                 if (deskEl) {
-                    const relLabel = res.reliabilitas >= 0.70 ? 'Tinggi (Reliabel)' : (res.reliabilitas >= 0.40 ? 'Sedang (Cukup Reliabel)' : 'Rendah');
-                    const diterima = res.items.filter(x => x.rek === 'Diterima').length;
-                    const revisi = res.items.filter(x => x.rek === 'Revisi').length;
-                    const dibuang = res.items.filter(x => x.rek === 'Dibuang').length;
                     deskEl.innerHTML = `
-                        <p>• Dari <strong>${this.studentGrades.length}</strong> siswa peserta ujian, sebanyak <strong>${res.tuntasCount} siswa (${res.tuntasPct}%)</strong> mencapai KKM (${this.state.config.kkm}) dengan nilai rata-rata kelas <strong>${res.avgNilai}</strong>.</p>
-                        <p>• Nilai reliabilitas tes sebesar <strong>${res.reliabilitas}</strong> termasuk kategori <strong>${relLabel}</strong>.</p>
-                        <p>• Rekomendasi butir soal: <strong>${diterima} soal Diterima</strong>, <strong>${revisi} soal Perlu Revisi</strong>, dan <strong>${dibuang} soal Sebaiknya Dibuang</strong>.</p>
+                        <p>Berdasarkan hasil perhitungan statistik secara keseluruhan terhadap <strong>${res.items.length} butir soal</strong> yang diujikan, instrumen tes ini memiliki koefisien reliabilitas sebesar <strong>${res.reliabilitas.toFixed(2)} (Kategori: ${res.relLabel})</strong>. Hal ini menunjukkan seberapa konsisten dan ajeg alat ukur ini dalam mengevaluasi kemampuan siswa.</p>
+                        <p class="font-semibold text-gray-800 pt-1">Secara rinci, rekomendasi penggunaan butir soal adalah sebagai berikut:</p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li><strong>${res.dipakaiCount} soal (${pctDipakai}%)</strong> dinyatakan <strong>LAYAK DIPAKAI</strong>. Soal-soal ini memiliki tingkat kesukaran yang proporsional, daya pembeda yang baik, serta tingkat validitas yang memenuhi standar pengukuran.</li>
+                            <li><strong>${res.direvisiCount} soal (${pctDirevisi}%)</strong> perlu <strong>DIREVISI</strong>. Soal-soal ini mungkin terlalu mudah atau terlalu sukar, atau memiliki pilihan pengecoh (distraktor) yang kurang berfungsi dengan baik sehingga daya pembedanya kurang maksimal.</li>
+                            <li><strong>${res.dibuangCount} soal (${pctDibuang}%)</strong> disarankan untuk <strong>DIBUANG (DIGANTI)</strong>. Soal-soal ini terdeteksi tidak valid, memiliki daya pembeda yang negatif (kelompok bawah lebih banyak menjawab benar dibanding kelompok atas), atau tingkat kesukarannya terlampau ekstrem.</li>
+                        </ul>
                     `;
                 }
 
@@ -3005,23 +3025,24 @@ Aturan:
                     this.charts.analisis = new Chart(ctx, {
                         type: 'bar',
                         data: {
-                            labels: res.items.map(i => `S${i.no}`),
+                            labels: res.items.map(i => `No.${i.no}`),
                             datasets: [
-                                { label: 'Tingkat Kesukaran (TK)', data: res.items.map(i => i.tk), backgroundColor: 'rgba(14, 165, 233, 0.7)' },
-                                { label: 'Daya Pembeda (DP)', data: res.items.map(i => i.dp), backgroundColor: 'rgba(16, 185, 129, 0.7)' },
-                                { label: 'Validitas (r)', data: res.items.map(i => i.r), backgroundColor: 'rgba(139, 92, 246, 0.7)' }
+                                { label: 'Tingkat Kesukaran (P)', data: res.items.map(i => i.tk), backgroundColor: 'rgba(104, 185, 240, 0.9)', borderRadius: 3 },
+                                { label: 'Daya Pembeda (D)', data: res.items.map(i => i.dp), backgroundColor: 'rgba(255, 183, 114, 0.9)', borderRadius: 3 },
+                                { label: 'Validitas (r)', data: res.items.map(i => i.r), backgroundColor: 'rgba(118, 208, 200, 0.9)', borderRadius: 3 }
                             ]
                         },
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
-                            scales: { y: { min: -0.5, max: 1 } }
+                            plugins: { legend: { labels: { usePointStyle: true, pointStyle: 'circle' } } },
+                            scales: { y: { min: -0.2, max: 1.2 } }
                         }
                     });
                 }
             },
 
-            // ================== EKSPOR PDF & EXCEL ==================
+            // ================== EKSPOR PDF & EXCEL RESMI ==================
             ensureAnalysisReady() {
                 if (!this.analysisResult || !this.studentGrades.length) {
                     this.processAnalysis();
@@ -3029,184 +3050,514 @@ Aturan:
                 return Boolean(this.analysisResult && this.studentGrades.length);
             },
 
-            addPDFHeader(doc, title) {
+            getSafeFileName(prefix) {
+                const clean = (s) => (s || '').toString().trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+                const kelas = clean(this.state.identitas.kelas) || 'Kelas';
+                const mapel = clean(this.state.identitas.mapel) || 'Mapel';
+                return `${prefix}_${kelas}_${mapel}`;
+            },
+
+            addPDFSectionHeader(doc, title) {
                 const id = this.state.identitas;
-                doc.setFontSize(13);
-                doc.setFont(undefined, 'bold');
-                doc.text(title.toUpperCase(), 105, 15, { align: 'center' });
-                doc.setFontSize(10);
-                doc.setFont(undefined, 'normal');
-                doc.text(`${id.sekolah || 'Sekolah'} • ${id.mapel || 'Mata Pelajaran'} • Kelas ${id.kelas || '-'}`, 105, 22, { align: 'center' });
-                doc.text(`${id.jenis || 'Ujian'} Semester ${id.semester || '-'} Tahun Pelajaran ${id.tahun || '-'}`, 105, 27, { align: 'center' });
+                const pageW = doc.internal.pageSize.getWidth();
+                const centerX = pageW / 2;
+
+                doc.setTextColor(15, 23, 42);
+                doc.setFontSize(12);
+                doc.setFont('helvetica', 'bold');
+                doc.text(title.toUpperCase(), centerX, 15, { align: 'center' });
+
+                doc.setFontSize(9.5);
+                doc.setFont('helvetica', 'bold');
+                const sekolah = (id.sekolah || 'NAMA SEKOLAH').toUpperCase();
+                const tahun = id.tahun || '-';
+                doc.text(`${sekolah} - TAHUN AJARAN ${tahun}`, centerX, 20.5, { align: 'center' });
+
+                doc.setFontSize(9);
+                doc.setFont('helvetica', 'normal');
+                const mapel = (id.mapel || '-').toUpperCase();
+                const kelas = id.kelas || '-';
+                const semester = id.semester || '-';
+                doc.text(`Mata Pelajaran: ${mapel} | Kelas: ${kelas} | Semester: ${semester}`, centerX, 25.5, { align: 'center' });
+
+                doc.setDrawColor(180, 190, 205);
+                doc.setLineWidth(0.35);
+                doc.line(14, 28.5, pageW - 14, 28.5);
+            },
+
+            addPDFFooters(doc, labelPrefix) {
+                const totalPages = doc.internal.getNumberOfPages();
+                for (let p = 1; p <= totalPages; p++) {
+                    doc.setPage(p);
+                    const pageW = doc.internal.pageSize.getWidth();
+                    const pageH = doc.internal.pageSize.getHeight();
+                    doc.setFontSize(8);
+                    doc.setFont('helvetica', 'italic');
+                    doc.setTextColor(100, 116, 139);
+                    doc.text(`${labelPrefix} - Halaman ${p}`, pageW / 2, pageH - 8, { align: 'center' });
+                }
+                doc.setTextColor(15, 23, 42);
             },
 
             addPDFSignature(doc, startY) {
                 const id = this.state.identitas;
+                const pageW = doc.internal.pageSize.getWidth();
+                const pageH = doc.internal.pageSize.getHeight();
                 let y = startY + 12;
-                if (y > 255) { doc.addPage(); y = 20; }
+                if (y + 34 > pageH - 14) {
+                    doc.addPage('a4', 'portrait');
+                    y = 22;
+                }
+
+                const leftX = 24;
+                const rightX = pageW - 76;
+
+                doc.setTextColor(15, 23, 42);
+                doc.setFontSize(9.5);
+                doc.setFont('helvetica', 'normal');
+                doc.text('Mengetahui,', leftX, y);
+                doc.text(id.tempatTanggal || 'Tanggal Laporan', rightX, y);
+                doc.text('Kepala Sekolah', leftX, y + 5);
+                doc.text('Guru/Wali Kelas', rightX, y + 5);
+
+                doc.setFont('helvetica', 'bold');
+                doc.text(id.kepalaSekolah || '...........................', leftX, y + 25);
+                doc.text(id.guru || '...........................', rightX, y + 25);
+
+                doc.setFont('helvetica', 'normal');
+                doc.text(`NIP. ${id.nipKepsek || '-'}`, leftX, y + 30);
+                doc.text(`NIP. ${id.nipGuru || '-'}`, rightX, y + 30);
+            },
+
+            generateAnalisisChartImage() {
+                if (!this.analysisResult || typeof Chart === 'undefined') return null;
+                const res = this.analysisResult;
+
+                // Buat canvas tersembunyi beresolusi tinggi dengan background putih agar hasil di PDF tajam
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = 1100;
+                offCanvas.height = 360;
+                const ctx = offCanvas.getContext('2d');
+
+                const whiteBgPlugin = {
+                    id: 'customWhiteBg',
+                    beforeDraw: (chart) => {
+                        const c = chart.ctx;
+                        c.save();
+                        c.fillStyle = '#ffffff';
+                        c.fillRect(0, 0, chart.width, chart.height);
+                        c.restore();
+                    }
+                };
+
+                const tempChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: res.items.map(i => `No.${i.no}`),
+                        datasets: [
+                            { label: 'Tingkat Kesukaran (P)', data: res.items.map(i => i.tk), backgroundColor: 'rgba(104, 185, 240, 0.95)', borderRadius: 2 },
+                            { label: 'Daya Pembeda (D)', data: res.items.map(i => i.dp), backgroundColor: 'rgba(255, 183, 114, 0.95)', borderRadius: 2 },
+                            { label: 'Validitas (r)', data: res.items.map(i => i.r), backgroundColor: 'rgba(118, 208, 200, 0.95)', borderRadius: 2 }
+                        ]
+                    },
+                    options: {
+                        responsive: false,
+                        animation: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    color: '#334155',
+                                    font: { size: 14, family: 'Helvetica, Arial, sans-serif' }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: '#334155', font: { size: 11 }, maxRotation: 45, minRotation: 45 },
+                                grid: { display: false }
+                            },
+                            y: {
+                                min: -0.2,
+                                max: 1.2,
+                                ticks: { stepSize: 0.2, color: '#334155', font: { size: 12 } },
+                                grid: { color: '#e2e8f0' }
+                            }
+                        }
+                    },
+                    plugins: [whiteBgPlugin]
+                });
+
+                const imgData = offCanvas.toDataURL('image/png', 1.0);
+                tempChart.destroy();
+                return imgData;
+            },
+
+            appendNilaiSectionToPDF(doc, sectionTitle) {
+                this.addPDFSectionHeader(doc, sectionTitle);
+                doc.autoTable({
+                    startY: 32,
+                    margin: { left: 14, right: 14, bottom: 16 },
+                    head: [['No', 'Nama Siswa', 'Skor PG', 'Skor Esai', 'Total Nilai', 'Keterangan']],
+                    body: this.studentGrades.map(g => [
+                        g.no,
+                        g.nama,
+                        g.pg,
+                        g.esai,
+                        g.total.toFixed(2),
+                        g.ket
+                    ]),
+                    theme: 'grid',
+                    styles: { fontSize: 8.5, cellPadding: 2.2, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.2 },
+                    headStyles: { fillColor: [14, 165, 233], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 12 },
+                        1: { halign: 'left' },
+                        2: { halign: 'center', cellWidth: 20 },
+                        3: { halign: 'center', cellWidth: 22 },
+                        4: { halign: 'center', cellWidth: 24, fontStyle: 'bold' },
+                        5: { halign: 'center', cellWidth: 28 }
+                    },
+                    didParseCell: (data) => {
+                        if (data.section === 'body' && data.column.index === 5) {
+                            data.cell.styles.fontStyle = 'bold';
+                            data.cell.styles.textColor = data.cell.raw === 'Tuntas' ? [21, 128, 61] : [185, 28, 28];
+                        }
+                    }
+                });
+            },
+
+            appendAnalisisSectionToPDF(doc, sectionTitle, includeSignature = true) {
+                const res = this.analysisResult;
+                const pageW = doc.internal.pageSize.getWidth();
+                const pageH = doc.internal.pageSize.getHeight();
+                const totalItems = res.items.length || 1;
+                const pctDipakai = ((res.dipakaiCount / totalItems) * 100).toFixed(1);
+                const pctDirevisi = ((res.direvisiCount / totalItems) * 100).toFixed(1);
+                const pctDibuang = ((res.dibuangCount / totalItems) * 100).toFixed(1);
+
+                this.addPDFSectionHeader(doc, sectionTitle);
+
+                // 1. Tabel Ringkasan 4 Kolom
+                doc.autoTable({
+                    startY: 32,
+                    margin: { left: 14, right: 14 },
+                    head: [['Reliabilitas Tes', 'Soal Layak Dipakai', 'Soal Direvisi', 'Soal Dibuang']],
+                    body: [[
+                        `${res.reliabilitas.toFixed(2)} (${res.relLabel})`,
+                        `${res.dipakaiCount} Soal`,
+                        `${res.direvisiCount} Soal`,
+                        `${res.dibuangCount} Soal`
+                    ]],
+                    theme: 'grid',
+                    styles: { fontSize: 9, cellPadding: 2.8, halign: 'center', textColor: [15, 23, 42], lineColor: [203, 213, 225], lineWidth: 0.2 },
+                    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
+                    bodyStyles: { fontStyle: 'bold', fillColor: [248, 250, 252] }
+                });
+
+                let curY = doc.lastAutoTable.finalY + 6;
+
+                // 2. Visualisasi Statistik Parameter Butir Soal (Grafik)
+                const chartImg = this.generateAnalisisChartImage();
+                if (chartImg) {
+                    doc.setFontSize(9.5);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(15, 23, 42);
+                    doc.text('Visualisasi Statistik Parameter Butir Soal:', 14, curY);
+                    curY += 2.5;
+
+                    const imgW = pageW - 28;
+                    const imgH = 56;
+                    doc.addImage(chartImg, 'PNG', 14, curY, imgW, imgH);
+                    curY += imgH + 5;
+                }
+
+                // 3. Tabel Rincian Analisis Butir Soal
+                doc.autoTable({
+                    startY: curY,
+                    margin: { left: 14, right: 14, bottom: 16 },
+                    head: [['No', 'Tingkat Kesukaran (P)', 'Daya Pembeda (D)', 'Validitas (r)', 'Rekomendasi']],
+                    body: res.items.map(it => [
+                        it.no,
+                        `${it.tk.toFixed(2)} (${it.tkLabel})`,
+                        `${it.dp.toFixed(2)} (${it.dpLabel})`,
+                        `${it.r.toFixed(2)} (${it.valLabel})`,
+                        it.rek
+                    ]),
+                    theme: 'grid',
+                    styles: { fontSize: 8.5, cellPadding: 2.1, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.2 },
+                    headStyles: { fillColor: [16, 185, 129], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 12 },
+                        1: { halign: 'left' },
+                        2: { halign: 'left' },
+                        3: { halign: 'left' },
+                        4: { halign: 'center', cellWidth: 26, fontStyle: 'bold' }
+                    },
+                    didParseCell: (data) => {
+                        if (data.section === 'body' && data.column.index === 4) {
+                            if (data.cell.raw === 'Dipakai') data.cell.styles.textColor = [21, 128, 61];
+                            else if (data.cell.raw === 'Direvisi') data.cell.styles.textColor = [180, 83, 9];
+                            else data.cell.styles.textColor = [185, 28, 28];
+                        }
+                    }
+                });
+
+                // 4. Kesimpulan & Penjelasan Hasil Analisis
+                let textY = doc.lastAutoTable.finalY + 9;
+                if (textY + 62 > pageH - 16) {
+                    doc.addPage('a4', 'portrait');
+                    textY = 20;
+                }
+
+                const maxW = pageW - 28;
+                doc.setTextColor(15, 23, 42);
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'bold');
+                doc.text('Kesimpulan & Penjelasan Hasil Analisis:', 14, textY);
+                textY += 6;
+
                 doc.setFontSize(9);
-                doc.text('Mengetahui,', 20, y);
-                doc.text(id.tempatTanggal || 'Tanggal Laporan', 140, y);
-                doc.text('Kepala Sekolah,', 20, y + 5);
-                doc.text('Guru / Wali Kelas,', 140, y + 5);
-                doc.setFont(undefined, 'bold');
-                doc.text(id.kepalaSekolah || '...........................', 20, y + 24);
-                doc.text(id.guru || '...........................', 140, y + 24);
-                doc.setFont(undefined, 'normal');
-                doc.text(`NIP. ${id.nipKepsek || '-'}`, 20, y + 29);
-                doc.text(`NIP. ${id.nipGuru || '-'}`, 140, y + 29);
+                doc.setFont('helvetica', 'normal');
+                const p1 = `Berdasarkan hasil perhitungan statistik secara keseluruhan terhadap ${res.items.length} butir soal yang diujikan, instrumen tes ini memiliki koefisien reliabilitas sebesar ${res.reliabilitas.toFixed(2)} (Kategori: ${res.relLabel}). Hal ini menunjukkan seberapa konsisten dan ajeg alat ukur ini dalam mengevaluasi kemampuan siswa.`;
+                const lines1 = doc.splitTextToSize(p1, maxW);
+                doc.text(lines1, 14, textY);
+                textY += lines1.length * 4.5 + 3;
+
+                doc.setFont('helvetica', 'bold');
+                doc.text('Secara rinci, rekomendasi penggunaan butir soal adalah sebagai berikut:', 14, textY);
+                textY += 5.5;
+
+                doc.setFont('helvetica', 'normal');
+                const bullets = [
+                    `• ${res.dipakaiCount} soal (${pctDipakai}%) dinyatakan LAYAK DIPAKAI. Soal-soal ini memiliki tingkat kesukaran yang proporsional, daya pembeda yang baik, serta tingkat validitas yang memenuhi standar pengukuran.`,
+                    `• ${res.direvisiCount} soal (${pctDirevisi}%) perlu DIREVISI. Soal-soal ini mungkin terlalu mudah atau terlalu sukar, atau memiliki pilihan pengecoh (distraktor) yang kurang berfungsi dengan baik sehingga daya pembedanya kurang maksimal.`,
+                    `• ${res.dibuangCount} soal (${pctDibuang}%) disarankan untuk DIBUANG (DIGANTI). Soal-soal ini terdeteksi tidak valid, memiliki daya pembeda yang negatif (kelompok bawah lebih banyak menjawab benar dibanding kelompok atas), atau tingkat kesukarannya terlampau ekstrem.`
+                ];
+
+                bullets.forEach(b => {
+                    const bLines = doc.splitTextToSize(b, maxW - 3);
+                    if (textY + bLines.length * 4.5 > pageH - 18) {
+                        doc.addPage('a4', 'portrait');
+                        textY = 20;
+                    }
+                    doc.text(bLines, 16, textY);
+                    textY += bLines.length * 4.5 + 2.5;
+                });
+
+                if (includeSignature) {
+                    this.addPDFSignature(doc, textY);
+                }
             },
 
             exportNilaiPDFResmi() {
                 if (!this.ensureAnalysisReady()) return;
                 const { jsPDF } = window.jspdf;
-                const doc = new jsPDF();
-                this.addPDFHeader(doc, 'Daftar Nilai Siswa');
-                doc.autoTable({
-                    startY: 33,
-                    head: [['No', 'Nama Siswa', 'Skor PG', 'Skor Esai', 'Nilai Akhir', 'Keterangan']],
-                    body: this.studentGrades.map(g => [g.no, g.nama, g.pg, g.esai, g.total, g.ket]),
-                    styles: { fontSize: 9 },
-                    headStyles: { fillColor: [14, 165, 233] }
-                });
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                this.appendNilaiSectionToPDF(doc, 'DAFTAR PEROLEHAN NILAI EVALUASI SISWA');
                 this.addPDFSignature(doc, doc.lastAutoTable.finalY);
-                doc.save(`Daftar_Nilai_${this.state.identitas.mapel || 'Ujian'}.pdf`);
+                this.addPDFFooters(doc, 'Daftar Nilai EduAnalisa');
+                doc.save(`${this.getSafeFileName('Daftar_Nilai_EduAnalisa')}.pdf`);
                 showToast("PDF Daftar Nilai berhasil diunduh.");
             },
 
             exportNilaiExcelResmi() {
                 if (!this.ensureAnalysisReady()) return;
+                const id = this.state.identitas;
                 const data = [
-                    ['DAFTAR NILAI SISWA'],
-                    [`Sekolah: ${this.state.identitas.sekolah || '-'}`, `Mapel: ${this.state.identitas.mapel || '-'}`, `Kelas: ${this.state.identitas.kelas || '-'}`],
+                    ['DAFTAR PEROLEHAN NILAI EVALUASI SISWA'],
+                    [`${(id.sekolah || '-').toUpperCase()} - TAHUN AJARAN ${id.tahun || '-'}`],
+                    [`Mata Pelajaran: ${(id.mapel || '-').toUpperCase()} | Kelas: ${id.kelas || '-'} | Semester: ${id.semester || '-'}`],
                     [],
-                    ['No', 'Nama Siswa', 'Skor PG', 'Skor Esai', 'Nilai Akhir', 'Keterangan'],
-                    ...this.studentGrades.map(g => [g.no, g.nama, g.pg, g.esai, g.total, g.ket])
+                    ['No', 'Nama Siswa', 'Skor PG', 'Skor Esai', 'Total Nilai', 'Keterangan'],
+                    ...this.studentGrades.map(g => [g.no, g.nama, g.pg, g.esai, Number(g.total.toFixed(2)), g.ket])
                 ];
                 const ws = XLSX.utils.aoa_to_sheet(data);
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Daftar Nilai');
-                XLSX.writeFile(wb, `Daftar_Nilai_${this.state.identitas.mapel || 'Ujian'}.xlsx`);
+                XLSX.writeFile(wb, `${this.getSafeFileName('Daftar_Nilai_EduAnalisa')}.xlsx`);
                 showToast("Excel Daftar Nilai berhasil diunduh.");
             },
 
             exportAnalisisPDFResmi() {
                 if (!this.ensureAnalysisReady()) return;
                 const { jsPDF } = window.jspdf;
-                const doc = new jsPDF();
-                this.addPDFHeader(doc, 'Hasil Analisis Butir Soal');
-                doc.autoTable({
-                    startY: 33,
-                    head: [['No', 'Tipe', 'TK (P)', 'DP (D)', 'Validitas (r)', 'Status', 'Rekomendasi']],
-                    body: this.analysisResult.items.map(it => [
-                        it.no, it.tipe, `${it.tk} (${it.tkLabel})`, `${it.dp} (${it.dpLabel})`,
-                        it.r, it.isValid ? 'Valid' : 'Tidak Valid', it.rek
-                    ]),
-                    styles: { fontSize: 8.5 },
-                    headStyles: { fillColor: [16, 185, 129] }
-                });
-                this.addPDFSignature(doc, doc.lastAutoTable.finalY);
-                doc.save(`Analisis_Soal_${this.state.identitas.mapel || 'Ujian'}.pdf`);
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                this.appendAnalisisSectionToPDF(doc, 'LAPORAN HASIL ANALISIS PARAMETRIK BUTIR SOAL', true);
+                this.addPDFFooters(doc, 'Laporan Analisis EduAnalisa');
+                doc.save(`${this.getSafeFileName('Hasil_Analisis_EduAnalisa')}.pdf`);
                 showToast("PDF Analisis Butir Soal berhasil diunduh.");
             },
 
             exportAnalisisExcelResmi() {
                 if (!this.ensureAnalysisReady()) return;
+                const id = this.state.identitas;
+                const res = this.analysisResult;
                 const data = [
-                    ['HASIL ANALISIS BUTIR SOAL'],
-                    [`Reliabilitas Tes: ${this.analysisResult.reliabilitas}`, `Soal Valid: ${this.analysisResult.validCount}/${this.analysisResult.items.length}`],
+                    ['LAPORAN HASIL ANALISIS PARAMETRIK BUTIR SOAL'],
+                    [`${(id.sekolah || '-').toUpperCase()} - TAHUN AJARAN ${id.tahun || '-'}`],
+                    [`Mata Pelajaran: ${(id.mapel || '-').toUpperCase()} | Kelas: ${id.kelas || '-'} | Semester: ${id.semester || '-'}`],
                     [],
-                    ['No', 'Tipe', 'TK (P)', 'Kategori TK', 'DP (D)', 'Kategori DP', 'Validitas (r)', 'Status', 'Rekomendasi'],
-                    ...this.analysisResult.items.map(it => [
-                        it.no, it.tipe, it.tk, it.tkLabel, it.dp, it.dpLabel, it.r, it.isValid ? 'Valid' : 'Tidak Valid', it.rek
+                    ['Reliabilitas Tes', 'Soal Layak Dipakai', 'Soal Direvisi', 'Soal Dibuang'],
+                    [`${res.reliabilitas.toFixed(2)} (${res.relLabel})`, `${res.dipakaiCount} Soal`, `${res.direvisiCount} Soal`, `${res.dibuangCount} Soal`],
+                    [],
+                    ['No', 'Tingkat Kesukaran (P)', 'Daya Pembeda (D)', 'Validitas (r)', 'Rekomendasi'],
+                    ...res.items.map(it => [
+                        it.no,
+                        `${it.tk.toFixed(2)} (${it.tkLabel})`,
+                        `${it.dp.toFixed(2)} (${it.dpLabel})`,
+                        `${it.r.toFixed(2)} (${it.valLabel})`,
+                        it.rek
                     ])
                 ];
                 const ws = XLSX.utils.aoa_to_sheet(data);
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Analisis Soal');
-                XLSX.writeFile(wb, `Analisis_Soal_${this.state.identitas.mapel || 'Ujian'}.xlsx`);
+                XLSX.writeFile(wb, `${this.getSafeFileName('Hasil_Analisis_EduAnalisa')}.xlsx`);
                 showToast("Excel Analisis Butir Soal berhasil diunduh.");
             },
 
             exportGlobalPDF() {
                 if (!this.ensureAnalysisReady()) return;
                 const { jsPDF } = window.jspdf;
-                const doc = new jsPDF();
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-                // Halaman 1: Kunci Jawaban
-                this.addPDFHeader(doc, 'Master Kunci Jawaban');
+                // ===== BAGIAN 1: 1. LEMBAR KUNCI JAWABAN (TABEL 2 KOLOM BERDAMPINGAN) =====
+                this.addPDFSectionHeader(doc, '1. LEMBAR KUNCI JAWABAN');
+                const kunci = this.state.kunci;
+                const half = Math.ceil(kunci.length / 2);
+                const kunciRows = [];
+                for (let i = 0; i < half; i++) {
+                    const left = kunci[i];
+                    const right = kunci[i + half];
+                    kunciRows.push([
+                        left ? left.no : '',
+                        left ? left.tipe : '',
+                        left ? (left.jawaban || '-') : '',
+                        right ? right.no : '',
+                        right ? right.tipe : '',
+                        right ? (right.jawaban || '-') : ''
+                    ]);
+                }
+
                 doc.autoTable({
-                    startY: 33,
-                    head: [['No', 'Jenis Soal', 'Kunci Jawaban']],
-                    body: this.state.kunci.map(k => [k.no, k.tipe, k.jawaban || '-']),
-                    styles: { fontSize: 9 }
+                    startY: 32,
+                    margin: { left: 14, right: 14, bottom: 16 },
+                    head: [['No', 'Jenis Soal', 'Kunci / Bobot', 'No', 'Jenis Soal', 'Kunci / Bobot']],
+                    body: kunciRows,
+                    theme: 'grid',
+                    styles: { fontSize: 8.5, cellPadding: 2.1, halign: 'center', textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.2 },
+                    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
+                    columnStyles: {
+                        0: { cellWidth: 14, fontStyle: 'bold' },
+                        1: { cellWidth: 34 },
+                        2: { cellWidth: 43, fontStyle: 'bold' },
+                        3: { cellWidth: 14, fontStyle: 'bold' },
+                        4: { cellWidth: 34 },
+                        5: { cellWidth: 43, fontStyle: 'bold' }
+                    }
                 });
 
-                // Halaman 2: Daftar Nilai
-                doc.addPage();
-                this.addPDFHeader(doc, 'Daftar Nilai Siswa');
+                // ===== BAGIAN 2: 2. LEMBAR DATA RESPONS JAWABAN SISWA =====
+                const jmlSoal = this.state.config.jmlSoal;
+                const useLandscape = jmlSoal > 20;
+                doc.addPage('a4', useLandscape ? 'landscape' : 'portrait');
+                this.addPDFSectionHeader(doc, '2. LEMBAR DATA RESPONS JAWABAN SISWA');
+
+                const respHead = ['No', 'Nama Siswa', ...Array.from({ length: jmlSoal }, (_, i) => String(i + 1))];
+                const respBody = this.state.jawabanSiswa.map((s, idx) => [
+                    idx + 1,
+                    s.nama || `Siswa ${idx + 1}`,
+                    ...Array.from({ length: jmlSoal }, (_, q) => s.jawaban[q] || '')
+                ]);
+
+                const respColStyles = {
+                    0: { halign: 'center', cellWidth: 8 },
+                    1: { halign: 'left', cellWidth: useLandscape ? 42 : 46 }
+                };
+                for (let q = 0; q < jmlSoal; q++) {
+                    respColStyles[q + 2] = { halign: 'center' };
+                }
+
                 doc.autoTable({
-                    startY: 33,
-                    head: [['No', 'Nama Siswa', 'PG', 'Esai', 'Total', 'Keterangan']],
-                    body: this.studentGrades.map(g => [g.no, g.nama, g.pg, g.esai, g.total, g.ket]),
-                    styles: { fontSize: 9 }
+                    startY: 32,
+                    margin: { left: 10, right: 10, bottom: 15 },
+                    head: [respHead],
+                    body: respBody,
+                    theme: 'grid',
+                    styles: {
+                        fontSize: jmlSoal > 30 ? 6.2 : (jmlSoal > 20 ? 7 : 7.8),
+                        cellPadding: jmlSoal > 30 ? 1.1 : 1.5,
+                        textColor: [30, 41, 59],
+                        lineColor: [203, 213, 225],
+                        lineWidth: 0.15
+                    },
+                    headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+                    columnStyles: respColStyles
                 });
 
-                // Halaman 3: Analisis Butir Soal
-                doc.addPage();
-                this.addPDFHeader(doc, 'Hasil Analisis Butir Soal');
-                doc.autoTable({
-                    startY: 33,
-                    head: [['No', 'TK (P)', 'DP (D)', 'Validitas (r)', 'Rekomendasi']],
-                    body: this.analysisResult.items.map(it => [
-                        it.no, `${it.tk} (${it.tkLabel})`, `${it.dp} (${it.dpLabel})`,
-                        `${it.r} (${it.isValid ? 'Valid' : 'Tidak Valid'})`, it.rek
-                    ]),
-                    styles: { fontSize: 9 }
-                });
-                this.addPDFSignature(doc, doc.lastAutoTable.finalY);
+                // ===== BAGIAN 3: 3. DAFTAR PEROLEHAN NILAI EVALUASI SISWA =====
+                doc.addPage('a4', 'portrait');
+                this.appendNilaiSectionToPDF(doc, '3. DAFTAR PEROLEHAN NILAI EVALUASI SISWA');
 
-                doc.save(`Laporan_Global_${this.state.identitas.mapel || 'EduAnalisa'}.pdf`);
+                // ===== BAGIAN 4: 4. LAPORAN HASIL ANALISIS PARAMETRIK BUTIR SOAL =====
+                doc.addPage('a4', 'portrait');
+                this.appendAnalisisSectionToPDF(doc, '4. LAPORAN HASIL ANALISIS PARAMETRIK BUTIR SOAL', true);
+
+                // Tambahkan footer halaman di seluruh halaman
+                this.addPDFFooters(doc, 'Laporan Global EduAnalisa');
+
+                doc.save(`${this.getSafeFileName('Laporan_Global_EduAnalisa')}.pdf`);
                 showToast("Laporan Global PDF berhasil diunduh.");
             },
 
             exportGlobalExcel() {
                 if (!this.ensureAnalysisReady()) return;
                 const wb = XLSX.utils.book_new();
+                const res = this.analysisResult;
 
-                // Sheet 1: Kunci
+                // Sheet 1: Kunci Jawaban
                 const wsKunci = XLSX.utils.aoa_to_sheet([
-                    ['No', 'Jenis Soal', 'Kunci Jawaban'],
+                    ['No', 'Jenis Soal', 'Kunci / Bobot'],
                     ...this.state.kunci.map(k => [k.no, k.tipe, k.jawaban || ''])
                 ]);
                 XLSX.utils.book_append_sheet(wb, wsKunci, 'Kunci Jawaban');
 
-                // Sheet 2: Jawaban Siswa
+                // Sheet 2: Respons Jawaban Siswa
                 const jmlSoal = this.state.config.jmlSoal;
-                const headerJwb = ['No', 'Nama Siswa', ...Array.from({ length: jmlSoal }, (_, i) => `S${i + 1}`)];
+                const headerJwb = ['No', 'Nama Siswa', ...Array.from({ length: jmlSoal }, (_, i) => String(i + 1))];
                 const wsJwb = XLSX.utils.aoa_to_sheet([
                     headerJwb,
                     ...this.state.jawabanSiswa.map((s, i) => [i + 1, s.nama, ...s.jawaban])
                 ]);
-                XLSX.utils.book_append_sheet(wb, wsJwb, 'Jawaban Siswa');
+                XLSX.utils.book_append_sheet(wb, wsJwb, 'Respons Jawaban');
 
                 // Sheet 3: Daftar Nilai
                 const wsNilai = XLSX.utils.aoa_to_sheet([
-                    ['No', 'Nama Siswa', 'PG', 'Esai', 'Nilai Akhir', 'Keterangan'],
-                    ...this.studentGrades.map(g => [g.no, g.nama, g.pg, g.esai, g.total, g.ket])
+                    ['No', 'Nama Siswa', 'Skor PG', 'Skor Esai', 'Total Nilai', 'Keterangan'],
+                    ...this.studentGrades.map(g => [g.no, g.nama, g.pg, g.esai, Number(g.total.toFixed(2)), g.ket])
                 ]);
                 XLSX.utils.book_append_sheet(wb, wsNilai, 'Daftar Nilai');
 
                 // Sheet 4: Analisis Butir Soal
                 const wsAnalisis = XLSX.utils.aoa_to_sheet([
-                    ['No', 'Tipe', 'TK (P)', 'Kategori TK', 'DP (D)', 'Kategori DP', 'Validitas (r)', 'Status', 'Rekomendasi'],
-                    ...this.analysisResult.items.map(it => [
-                        it.no, it.tipe, it.tk, it.tkLabel, it.dp, it.dpLabel, it.r, it.isValid ? 'Valid' : 'Tidak Valid', it.rek
+                    ['Reliabilitas Tes', 'Soal Layak Dipakai', 'Soal Direvisi', 'Soal Dibuang'],
+                    [`${res.reliabilitas.toFixed(2)} (${res.relLabel})`, `${res.dipakaiCount} Soal`, `${res.direvisiCount} Soal`, `${res.dibuangCount} Soal`],
+                    [],
+                    ['No', 'Tingkat Kesukaran (P)', 'Daya Pembeda (D)', 'Validitas (r)', 'Rekomendasi'],
+                    ...res.items.map(it => [
+                        it.no,
+                        `${it.tk.toFixed(2)} (${it.tkLabel})`,
+                        `${it.dp.toFixed(2)} (${it.dpLabel})`,
+                        `${it.r.toFixed(2)} (${it.valLabel})`,
+                        it.rek
                     ])
                 ]);
                 XLSX.utils.book_append_sheet(wb, wsAnalisis, 'Analisis Soal');
 
-                XLSX.writeFile(wb, `Laporan_Global_${this.state.identitas.mapel || 'EduAnalisa'}.xlsx`);
+                XLSX.writeFile(wb, `${this.getSafeFileName('Laporan_Global_EduAnalisa')}.xlsx`);
                 showToast("Laporan Global Excel berhasil diunduh.");
             }
         };
