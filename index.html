@@ -166,6 +166,9 @@
                 <button onclick="switchTab('admin-panel')" id="nav-admin-btn" class="nav-btn hidden w-full items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-gray-800 hover:text-white transition-colors" data-target="admin-panel">
                     <i class="fas fa-users-cog w-5"></i> Kelola Akun
                 </button>
+                <button onclick="switchTab('activity-log')" id="nav-log-btn" class="nav-btn hidden w-full items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-gray-800 hover:text-white transition-colors" data-target="activity-log">
+                    <i class="fas fa-history w-5"></i> Log Aktivitas
+                </button>
             </nav>
         </div>
 
@@ -505,6 +508,72 @@
                 </div>
             </section>
 
+            <!-- MENU ADMIN (Log Aktivitas) -->
+            <section id="activity-log" class="tab-content max-w-6xl mx-auto">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 border-b pb-4 gap-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800"><i class="fas fa-history text-primary mr-2"></i>Log Aktivitas Sistem</h3>
+                            <p class="text-sm text-gray-500">Riwayat aktivitas seluruh pengguna yang tersimpan terpusat di Cloud Spreadsheet dan dapat dipantau dari semua perangkat.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="app.loadActivityLogs(true)" class="px-3.5 py-2 bg-primary hover:bg-sky-600 text-white rounded-lg shadow-sm text-sm font-medium transition flex items-center">
+                                <i class="fas fa-sync-alt mr-2"></i> Refresh
+                            </button>
+                            <button onclick="app.exportLogsExcel()" class="px-3.5 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg shadow-sm text-sm font-medium transition flex items-center">
+                                <i class="fas fa-file-excel mr-2"></i> Export Excel
+                            </button>
+                            <button onclick="app.clearActivityLogs()" id="btn-clear-logs" class="hidden px-3.5 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg shadow-sm text-sm font-medium transition flex items-center">
+                                <i class="fas fa-trash-alt mr-2"></i> Bersihkan Log
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter & Pencarian Log -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                        <div class="md:col-span-2 relative">
+                            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                            <input type="text" id="log-search" oninput="app.renderActivityLogs()" placeholder="Cari username, nama guru, detail aktivitas, atau perangkat..." class="w-full pl-10 pr-4 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                        </div>
+                        <div>
+                            <select id="log-filter-aksi" onchange="app.renderActivityLogs()" class="w-full px-3 py-2 text-sm border rounded-lg bg-white focus:ring-2 focus:ring-primary outline-none">
+                                <option value="">Semua Jenis Aksi</option>
+                                <option value="Login">Login</option>
+                                <option value="Logout">Logout</option>
+                                <option value="Simpan Identitas">Simpan Identitas</option>
+                                <option value="Simpan Kunci">Simpan Kunci</option>
+                                <option value="Simpan Jawaban">Simpan Jawaban</option>
+                                <option value="Scan LJK">Scan LJK</option>
+                                <option value="Hitung Analisis">Hitung Analisis</option>
+                                <option value="Export Laporan">Export Laporan</option>
+                                <option value="Kelola Akun">Kelola Akun</option>
+                                <option value="Manajemen Data">Manajemen Data</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-lg border border-gray-200">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-gray-100 text-gray-700 border-b">
+                                <tr>
+                                    <th class="px-3 py-3 text-center w-12">No</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Waktu</th>
+                                    <th class="px-4 py-3">Pengguna</th>
+                                    <th class="px-3 py-3 text-center">Role</th>
+                                    <th class="px-4 py-3">Aksi</th>
+                                    <th class="px-4 py-3">Detail</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Perangkat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-logs-body">
+                                <tr><td colspan="7" class="p-8 text-center text-gray-500">Memuat data log aktivitas...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="log-count-info" class="text-xs text-gray-500 mt-3 text-right"></p>
+                </div>
+            </section>
+
         </div>
     </main>
 
@@ -518,6 +587,7 @@
         <button onclick="switchTab('analisis')" class="nav-btn-mobile flex-none w-[72px] flex flex-col items-center justify-center py-2.5 text-gray-500 relative" data-target="analisis"><i class="fas fa-microscope text-lg mb-1"></i><span class="text-[10px] mt-1">Analisis</span><i class="fas fa-lock absolute top-1 right-2 text-[10px] text-red-500 bg-white rounded-full lock-icon hidden"></i></button>
         <button onclick="switchTab('export')" class="nav-btn-mobile flex-none w-[72px] flex flex-col items-center justify-center py-2.5 text-gray-500 relative" data-target="export"><i class="fas fa-file-export text-lg mb-1"></i><span class="text-[10px] mt-1">Laporan</span></button>
         <button onclick="switchTab('admin-panel')" id="nav-mobile-admin" class="nav-btn-mobile hidden flex-none w-[72px] flex flex-col items-center justify-center py-2.5 text-red-500" data-target="admin-panel"><i class="fas fa-users-cog text-lg mb-1"></i><span class="text-[10px] mt-1">Kelola Akun</span></button>
+        <button onclick="switchTab('activity-log')" id="nav-mobile-log" class="nav-btn-mobile hidden flex-none w-[72px] flex flex-col items-center justify-center py-2.5 text-red-500" data-target="activity-log"><i class="fas fa-history text-lg mb-1"></i><span class="text-[10px] mt-1">Log Aktivitas</span></button>
     </nav>
 
     <!-- Modal Login -->
@@ -881,7 +951,7 @@
             }
 
             // Cek akses ke panel admin
-            if (tabId === 'admin-panel' && (!app.currentUser || app.currentUser.role !== 'admin')) {
+            if ((tabId === 'admin-panel' || tabId === 'activity-log') && (!app.currentUser || app.currentUser.role !== 'admin')) {
                 showToast("Akses Ditolak! Hanya untuk Admin.", true);
                 return;
             }
@@ -911,7 +981,7 @@
             const titles = {
                 'dashboard': 'Dashboard Analisis', 'input-data': 'Identitas Ujian', 'input-kunci': 'Master Kunci Jawaban',
                 'input-jawaban': 'Entri Jawaban Siswa', 'nilai-siswa': 'Daftar Nilai Siswa', 'analisis': 'Hasil Analisis Butir Soal',
-                'export': 'Cetak Laporan', 'admin-panel': 'Manajemen Akun'
+                'export': 'Cetak Laporan', 'admin-panel': 'Manajemen Akun', 'activity-log': 'Log Aktivitas Sistem'
             };
             document.getElementById('page-title').innerText = titles[tabId];
             
@@ -922,6 +992,7 @@
             if(tabId === 'nilai-siswa') app.renderNilaiTable();
             if(tabId === 'analisis' && app.analysisResult) app.renderAnalisis();
             if(tabId === 'admin-panel') app.renderUserAdmin();
+            if(tabId === 'activity-log') app.loadActivityLogs();
         }
 
         function showToast(message, isError = false) {
@@ -941,6 +1012,7 @@
                 users: [] 
             },
             analysisResult: null, studentGrades: [],
+            activityLogs: [],
             currentUser: null, 
             charts: {}, 
             scanState: {
@@ -1113,6 +1185,7 @@
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
                 
+                this.logActivity('Manajemen Data', `Backup data JSON (${a.download})`);
                 showToast("Data Anda (JSON) berhasil diunduh/dibackup.");
             },
 
@@ -1134,6 +1207,7 @@
                             this.state.users = tempUsers;
                             
                             this.saveDataLocally();
+                            this.logActivity('Manajemen Data', `Restore data dari file ${file.name}`);
                             showToast("Restore data berhasil! Memuat ulang sistem...");
                             
                             // Refresh otomatis untuk memperbarui UI
@@ -1167,6 +1241,10 @@
                     
                     this.generateEmptyGrids();
                     this.saveDataLocally(); 
+                    await Promise.race([
+                        this.logActivity('Manajemen Data', 'Mereset seluruh data ujian lokal'),
+                        new Promise(resolve => setTimeout(resolve, 2000))
+                    ]);
                     
                     location.reload(); 
                 });
@@ -1263,6 +1341,7 @@
                     this.updateAuthUI();
                     this.saveData(); // Simpan perubahan identitas ke localStorage
                     this.updateDashboard();
+                    this.logActivity('Login', 'Berhasil masuk ke aplikasi EduAnalisa');
                     showToast(`Selamat datang, ${userMatch.username}! Akses menu terbuka.`);
                 } else {
                     document.getElementById('msg-login-err').classList.remove('hidden');
@@ -1270,6 +1349,7 @@
             },
 
             logout() {
+                this.logActivity('Logout', 'Keluar dari aplikasi EduAnalisa');
                 this.currentUser = null;
                 sessionStorage.removeItem('eduAuthUser');
                 
@@ -1285,7 +1365,7 @@
                 showToast("Berhasil Logout. Menu kembali terkunci.");
                 
                 const activeTab = document.querySelector('.tab-content.active').id;
-                if (RESTRICTED_TABS.includes(activeTab) || activeTab === 'admin-panel') {
+                if (RESTRICTED_TABS.includes(activeTab) || activeTab === 'admin-panel' || activeTab === 'activity-log') {
                     switchTab('dashboard');
                 }
             },
@@ -1299,7 +1379,10 @@
                 
                 const navAdminSep = document.getElementById('nav-admin-separator');
                 const navAdminBtn = document.getElementById('nav-admin-btn');
+                const navLogBtn = document.getElementById('nav-log-btn');
                 const navMobileAdmin = document.getElementById('nav-mobile-admin');
+                const navMobileLog = document.getElementById('nav-mobile-log');
+                const btnClearLogs = document.getElementById('btn-clear-logs');
                 const inputGuru = document.getElementById('in-guru');
 
                 if (this.currentUser) {
@@ -1318,11 +1401,23 @@
                         navAdminSep.classList.remove('hidden');
                         navAdminBtn.classList.remove('hidden');
                         navAdminBtn.classList.add('flex');
+                        if (navLogBtn) {
+                            navLogBtn.classList.remove('hidden');
+                            navLogBtn.classList.add('flex');
+                        }
                         navMobileAdmin.classList.remove('hidden');
+                        if (navMobileLog) navMobileLog.classList.remove('hidden');
+                        if (btnClearLogs) {
+                            if (this.currentUser.username === 'supriyadi') btnClearLogs.classList.remove('hidden');
+                            else btnClearLogs.classList.add('hidden');
+                        }
                     } else {
                         navAdminSep.classList.add('hidden');
                         navAdminBtn.classList.add('hidden');
+                        if (navLogBtn) navLogBtn.classList.add('hidden');
                         navMobileAdmin.classList.add('hidden');
+                        if (navMobileLog) navMobileLog.classList.add('hidden');
+                        if (btnClearLogs) btnClearLogs.classList.add('hidden');
                     }
 
                     // KUNCI kolom input Nama Guru di Identitas Ujian
@@ -1349,7 +1444,10 @@
 
                     navAdminSep.classList.add('hidden');
                     navAdminBtn.classList.add('hidden');
+                    if (navLogBtn) navLogBtn.classList.add('hidden');
                     navMobileAdmin.classList.add('hidden');
+                    if (navMobileLog) navMobileLog.classList.add('hidden');
+                    if (btnClearLogs) btnClearLogs.classList.add('hidden');
 
                     // BUKA kembali kolom input Nama Guru jika belum login
                     if (inputGuru) {
@@ -1358,6 +1456,182 @@
                         inputGuru.removeAttribute('title');
                     }
                 }
+            },
+
+            // ================== SISTEM LOG AKTIVITAS (CLOUD SPREADSHEET) ==================
+            escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            },
+
+            getDeviceInfo() {
+                const ua = navigator.userAgent || '';
+                let os = 'Desktop';
+                if (/Android/i.test(ua)) os = 'Android';
+                else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+                else if (/Windows/i.test(ua)) os = 'Windows';
+                else if (/Mac/i.test(ua)) os = 'MacOS';
+                else if (/Linux/i.test(ua)) os = 'Linux';
+
+                let browser = 'Browser';
+                if (/Edg/i.test(ua)) browser = 'Edge';
+                else if (/Chrome/i.test(ua) && !/Edg/i.test(ua)) browser = 'Chrome';
+                else if (/Firefox/i.test(ua)) browser = 'Firefox';
+                else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
+
+                return `${os} • ${browser}`;
+            },
+
+            async logActivity(aksi, detail) {
+                if (!SCRIPT_URL || !this.currentUser) return;
+                const postData = {
+                    action: 'addLog',
+                    username: this.currentUser.username || '-',
+                    namaGuru: this.currentUser.namaGuru || '-',
+                    role: this.currentUser.role || 'user',
+                    aksi: aksi,
+                    detail: detail || '-',
+                    device: this.getDeviceInfo()
+                };
+                try {
+                    await fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        body: JSON.stringify(postData),
+                        headers: { "Content-Type": "text/plain;charset=utf-8" }
+                    });
+                } catch (err) {
+                    console.warn("Gagal mencatat log aktivitas:", err);
+                }
+            },
+
+            async loadActivityLogs(showNotif = false) {
+                const tbody = document.getElementById('table-logs-body');
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin mr-2 text-primary"></i>Mengambil log aktivitas dari Spreadsheet...</td></tr>';
+                }
+                if (!SCRIPT_URL) return;
+
+                try {
+                    const response = await fetch(SCRIPT_URL + "?action=getLogs");
+                    const data = await response.json();
+                    if (data.status === 'success' && Array.isArray(data.logs)) {
+                        this.activityLogs = data.logs;
+                        this.renderActivityLogs();
+                        if (showNotif) showToast("Log aktivitas berhasil diperbarui!");
+                    } else {
+                        this.activityLogs = [];
+                        this.renderActivityLogs();
+                    }
+                } catch (err) {
+                    console.error("Gagal memuat log aktivitas:", err);
+                    if (tbody) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-red-500"><i class="fas fa-exclamation-triangle mr-2"></i>Gagal memuat log dari Cloud. Pastikan kode GAS sudah diperbarui &amp; di-deploy versi baru.</td></tr>';
+                    }
+                    if (showNotif) showToast("Gagal mengambil log dari Spreadsheet!", true);
+                }
+            },
+
+            renderActivityLogs() {
+                const tbody = document.getElementById('table-logs-body');
+                const countInfo = document.getElementById('log-count-info');
+                if (!tbody) return;
+
+                const searchVal = (document.getElementById('log-search')?.value || '').trim().toLowerCase();
+                const aksiVal = (document.getElementById('log-filter-aksi')?.value || '').trim().toLowerCase();
+
+                const filtered = this.activityLogs.filter(item => {
+                    const matchAksi = !aksiVal || String(item.aksi || '').toLowerCase() === aksiVal;
+                    const haystack = `${item.waktu} ${item.username} ${item.namaGuru} ${item.role} ${item.aksi} ${item.detail} ${item.device}`.toLowerCase();
+                    const matchSearch = !searchVal || haystack.includes(searchVal);
+                    return matchAksi && matchSearch;
+                });
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-gray-500">Belum ada data log aktivitas yang cocok.</td></tr>';
+                    if (countInfo) countInfo.innerText = 'Menampilkan 0 log aktivitas';
+                    return;
+                }
+
+                const badgeColor = (aksi) => {
+                    const a = String(aksi || '').toLowerCase();
+                    if (a.includes('login')) return 'bg-green-100 text-green-700';
+                    if (a.includes('logout')) return 'bg-gray-200 text-gray-700';
+                    if (a.includes('akun')) return 'bg-red-100 text-red-700';
+                    if (a.includes('scan')) return 'bg-purple-100 text-purple-700';
+                    if (a.includes('export')) return 'bg-amber-100 text-amber-700';
+                    return 'bg-blue-100 text-blue-700';
+                };
+
+                tbody.innerHTML = filtered.map((item, idx) => {
+                    const roleBadge = item.role === 'admin'
+                        ? '<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-xs font-bold">Admin</span>'
+                        : '<span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs font-bold">User</span>';
+
+                    return `
+                        <tr class="bg-white border-b hover:bg-gray-50 transition">
+                            <td class="px-3 py-2.5 text-center text-gray-500">${idx + 1}</td>
+                            <td class="px-4 py-2.5 whitespace-nowrap font-mono text-xs text-gray-600">${this.escapeHtml(item.waktu || '-')}</td>
+                            <td class="px-4 py-2.5">
+                                <div class="font-semibold text-gray-800">${this.escapeHtml(item.username || '-')}</div>
+                                <div class="text-xs text-gray-500">${this.escapeHtml(item.namaGuru || '-')}</div>
+                            </td>
+                            <td class="px-3 py-2.5 text-center">${roleBadge}</td>
+                            <td class="px-4 py-2.5 whitespace-nowrap">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeColor(item.aksi)}">${this.escapeHtml(item.aksi || '-')}</span>
+                            </td>
+                            <td class="px-4 py-2.5 text-gray-700">${this.escapeHtml(item.detail || '-')}</td>
+                            <td class="px-4 py-2.5 whitespace-nowrap text-xs text-gray-500"><i class="fas fa-laptop-mobile mr-1 text-gray-400"></i>${this.escapeHtml(item.device || '-')}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                if (countInfo) {
+                    countInfo.innerText = `Menampilkan ${filtered.length} dari ${this.activityLogs.length} log terbaru`;
+                }
+            },
+
+            exportLogsExcel() {
+                if (!this.activityLogs || this.activityLogs.length === 0) {
+                    showToast("Belum ada data log untuk diekspor.", true);
+                    return;
+                }
+                const data = [
+                    ['No', 'Waktu', 'Username', 'Nama Guru', 'Role', 'Aksi', 'Detail', 'Perangkat'],
+                    ...this.activityLogs.map((l, i) => [i + 1, l.waktu, l.username, l.namaGuru, l.role, l.aksi, l.detail, l.device])
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Log Aktivitas');
+                const d = new Date();
+                const tgl = `${d.getDate().toString().padStart(2,'0')}-${(d.getMonth()+1).toString().padStart(2,'0')}-${d.getFullYear()}`;
+                XLSX.writeFile(wb, `Log_Aktivitas_EduAnalisa_${tgl}.xlsx`);
+                showToast("File Excel Log Aktivitas berhasil diunduh.");
+            },
+
+            clearActivityLogs() {
+                if (!this.currentUser || this.currentUser.username !== 'supriyadi') {
+                    showToast("Hanya Superadmin utama yang dapat membersihkan log!", true);
+                    return;
+                }
+                this.showConfirm("Bersihkan Log Aktivitas", "Apakah Anda yakin ingin menghapus seluruh riwayat log aktivitas di Spreadsheet?", async () => {
+                    try {
+                        await fetch(SCRIPT_URL, {
+                            method: 'POST',
+                            body: JSON.stringify({ action: 'clearLogs' }),
+                            headers: { "Content-Type": "text/plain;charset=utf-8" }
+                        });
+                        this.activityLogs = [];
+                        this.renderActivityLogs();
+                        showToast("Seluruh log aktivitas berhasil dibersihkan.");
+                    } catch (err) {
+                        console.error(err);
+                        showToast("Gagal membersihkan log di Cloud!", true);
+                    }
+                });
             },
 
             // ================== MANAJEMEN AKUN (KHUSUS ADMIN) ==================
@@ -1432,9 +1706,11 @@
 
                 if (idx > -1) {
                     this.state.users[idx] = { username: name, password: pass, namaGuru: fullname, role: role };
+                    this.logActivity('Kelola Akun', `Mengedit akun "${name}" (${role})`);
                     showToast("Akun berhasil diperbarui!");
                 } else {
                     this.state.users.push({ username: name, password: pass, namaGuru: fullname, role: role });
+                    this.logActivity('Kelola Akun', `Menambahkan akun baru "${name}" (${role})`);
                     showToast("Akun baru ditambahkan!");
                 }
                 
@@ -1452,6 +1728,7 @@
                     this.state.users.splice(idx, 1);
                     this.saveDataLocally();
                     this.saveToSpreadsheet(); 
+                    this.logActivity('Kelola Akun', `Menghapus akun "${u.username}"`);
                     this.renderUserAdmin();
                     showToast("Akun berhasil dihapus.");
                 });
@@ -1464,6 +1741,7 @@
             openPromoModal() {
                 const m = document.getElementById('promo-modal');
                 const c = document.getElementById('promo-content');
+                if (!m || !c) return;
                 m.classList.remove('hidden'); void m.offsetWidth;
                 m.classList.remove('opacity-0'); c.classList.remove('scale-95');
             },
@@ -1524,7 +1802,11 @@
                 if(this.state.config.jmlSiswa !== nSiswa || this.state.config.jmlSoal !== nSoal) {
                     this.state.config.jmlSiswa = nSiswa; this.state.config.jmlSoal = nSoal; this.generateEmptyGrids();
                 }
-                this.saveData(); this.updateDashboard(); showToast("Identitas disimpan!"); switchTab('dashboard');
+                this.saveData();
+                this.updateDashboard();
+                this.logActivity('Simpan Identitas', `${id.mapel || '-'} | Kelas ${id.kelas || '-'} (${this.state.config.jmlSiswa} siswa, ${this.state.config.jmlSoal} soal)`);
+                showToast("Identitas disimpan!");
+                switchTab('dashboard');
             },
 
             updateDashboard() {
@@ -1544,7 +1826,9 @@
             saveKunci() {
                 const tipes = document.querySelectorAll('.key-tipe'); const vals = document.querySelectorAll('.key-val');
                 tipes.forEach((el, i) => { this.state.kunci[i].tipe = el.value; this.state.kunci[i].jawaban = vals[i].value.trim().toUpperCase(); });
-                this.saveData(); showToast("Kunci Disimpan!");
+                this.saveData();
+                this.logActivity('Simpan Kunci', `Menyimpan ${this.state.kunci.length} kunci jawaban (${this.state.identitas.mapel || '-'})`);
+                showToast("Kunci Disimpan!");
             },
 
             clearKunci() {
@@ -1693,69 +1977,56 @@
                     });
                     this.saveData();
                 }
-                if (!silent) showToast("Jawaban Siswa Disimpan!");
+                if (!silent) {
+                    this.logActivity('Simpan Jawaban', `Menyimpan jawaban ${this.state.jawabanSiswa.length} siswa (${this.state.identitas.mapel || '-'})`);
+                    showToast("Jawaban Siswa Disimpan!");
+                }
             },
 
-            // ================== SISTEM SCAN LJK PILIHAN GANDA (OFFLINE OMR & ONLINE AI) ==================
-            openScanLJKModal(studentIdx = null) {
-                // Simpan perubahan manual yang mungkin sedang diketik di tabel sebelum membuka modal
+            // ================== SCAN LJK PILIHAN GANDA ==================
+            openScanLJKModal(studentIdx = 0) {
                 this.saveJawaban(true);
 
-                // Muat preferensi mode & kalibrasi OMR terakhir jika ada
-                this.loadOMRPrefs();
-
-                // Tentukan daftar index soal yang bertipe PG
-                this.scanState.pgIndices = [];
+                const pgIndices = [];
                 this.state.kunci.forEach((k, idx) => {
-                    if (k.tipe === 'PG') this.scanState.pgIndices.push(idx);
+                    if (!k.tipe || k.tipe === 'PG') pgIndices.push(idx);
                 });
-
-                if (this.scanState.pgIndices.length === 0) {
+                if (pgIndices.length === 0) {
                     showToast("Tidak ada soal bertipe Pilihan Ganda (PG) pada Kunci Jawaban!", true);
                     return;
                 }
+                this.scanState.pgIndices = pgIndices.slice(0, 40);
 
-                // Jika studentIdx tidak ditentukan, pilih siswa pertama yang jawaban PG-nya masih kosong
-                if (studentIdx === null || studentIdx === undefined) {
-                    const firstEmptyIdx = this.state.jawabanSiswa.findIndex(s =>
-                        this.scanState.pgIndices.every(qIdx => !s.jawaban[qIdx])
-                    );
-                    this.scanState.targetIdx = firstEmptyIdx !== -1 ? firstEmptyIdx : 0;
-                } else {
-                    this.scanState.targetIdx = studentIdx;
-                }
+                // Muat preferensi kalibrasi OMR terakhir jika ada
+                try {
+                    const savedPrefs = JSON.parse(localStorage.getItem('eduAnalisaOMRPrefs') || 'null');
+                    if (savedPrefs) {
+                        if (savedPrefs.mode) this.scanState.mode = savedPrefs.mode;
+                        if (Array.isArray(savedPrefs.corners) && savedPrefs.corners.length === 4) {
+                            this.scanState.corners = savedPrefs.corners;
+                        }
+                        if (typeof savedPrefs.sensitivity === 'number') {
+                            this.scanState.sensitivity = savedPrefs.sensitivity;
+                        }
+                        if (savedPrefs.gridConfig) {
+                            this.scanState.gridConfig = { ...this.scanState.gridConfig, ...savedPrefs.gridConfig };
+                        }
+                    }
+                } catch (e) {}
 
-                this.populateScanStudentSelect();
+                this.scanState.targetIdx = (typeof studentIdx === 'number' && studentIdx >= 0 && studentIdx < this.state.jawabanSiswa.length)
+                    ? studentIdx
+                    : 0;
+
                 this.setScanMode(this.scanState.mode, false);
+                this.populateScanStudentSelect();
                 this.resetScanView();
 
                 const m = document.getElementById('scan-ljk-modal');
                 const c = document.getElementById('scan-ljk-content');
+                if (!m || !c) return;
                 m.classList.remove('hidden'); void m.offsetWidth;
                 m.classList.remove('opacity-0'); c.classList.remove('scale-95');
-            },
-
-            loadOMRPrefs() {
-                try {
-                    const saved = localStorage.getItem('eduAnalisaOMRPrefs');
-                    if (saved) {
-                        const prefs = JSON.parse(saved);
-                        if (prefs.mode === 'offline' || prefs.mode === 'online') {
-                            this.scanState.mode = prefs.mode;
-                        }
-                        if (Array.isArray(prefs.corners) && prefs.corners.length === 4) {
-                            this.scanState.corners = prefs.corners;
-                        }
-                        if (prefs.sensitivity) this.scanState.sensitivity = prefs.sensitivity;
-                        if (prefs.gridConfig) {
-                            this.scanState.gridConfig = { ...this.scanState.gridConfig, ...prefs.gridConfig };
-                        }
-                    } else if (!navigator.onLine) {
-                        this.scanState.mode = 'offline';
-                    }
-                } catch (e) {
-                    console.error("Load OMR prefs error:", e);
-                }
             },
 
             saveOMRPrefs() {
@@ -2668,6 +2939,7 @@ Aturan:
 
                 this.saveData();
                 this.renderJawabanTable();
+                this.logActivity('Scan LJK', `Menerapkan hasil scan LJK untuk siswa: ${student.nama}`);
                 showToast(`Hasil scan diterapkan untuk ${student.nama}!`);
 
                 if (goNext) {
@@ -2932,6 +3204,7 @@ Aturan:
                 this.saveData();
                 this.renderNilaiTable();
                 this.renderAnalisis();
+                this.logActivity('Hitung Analisis', `${this.state.identitas.mapel || '-'} Kelas ${this.state.identitas.kelas || '-'} (Reliabilitas: ${reliabilitas.toFixed(2)})`);
                 showToast("Perhitungan nilai & analisis butir soal selesai!");
             },
 
@@ -3360,6 +3633,7 @@ Aturan:
                 this.addPDFSignature(doc, doc.lastAutoTable.finalY);
                 this.addPDFFooters(doc, 'Daftar Nilai EduAnalisa');
                 doc.save(`${this.getSafeFileName('Daftar_Nilai_EduAnalisa')}.pdf`);
+                this.logActivity('Export Laporan', 'Unduh PDF Daftar Nilai');
                 showToast("PDF Daftar Nilai berhasil diunduh.");
             },
 
@@ -3378,6 +3652,7 @@ Aturan:
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Daftar Nilai');
                 XLSX.writeFile(wb, `${this.getSafeFileName('Daftar_Nilai_EduAnalisa')}.xlsx`);
+                this.logActivity('Export Laporan', 'Unduh Excel Daftar Nilai');
                 showToast("Excel Daftar Nilai berhasil diunduh.");
             },
 
@@ -3388,6 +3663,7 @@ Aturan:
                 this.appendAnalisisSectionToPDF(doc, 'LAPORAN HASIL ANALISIS PARAMETRIK BUTIR SOAL', true);
                 this.addPDFFooters(doc, 'Laporan Analisis EduAnalisa');
                 doc.save(`${this.getSafeFileName('Hasil_Analisis_EduAnalisa')}.pdf`);
+                this.logActivity('Export Laporan', 'Unduh PDF Hasil Analisis Soal');
                 showToast("PDF Analisis Butir Soal berhasil diunduh.");
             },
 
@@ -3416,6 +3692,7 @@ Aturan:
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Analisis Soal');
                 XLSX.writeFile(wb, `${this.getSafeFileName('Hasil_Analisis_EduAnalisa')}.xlsx`);
+                this.logActivity('Export Laporan', 'Unduh Excel Hasil Analisis Soal');
                 showToast("Excel Analisis Butir Soal berhasil diunduh.");
             },
 
@@ -3510,6 +3787,7 @@ Aturan:
                 this.addPDFFooters(doc, 'Laporan Global EduAnalisa');
 
                 doc.save(`${this.getSafeFileName('Laporan_Global_EduAnalisa')}.pdf`);
+                this.logActivity('Export Laporan', 'Unduh Laporan Global PDF');
                 showToast("Laporan Global PDF berhasil diunduh.");
             },
 
@@ -3558,6 +3836,7 @@ Aturan:
                 XLSX.utils.book_append_sheet(wb, wsAnalisis, 'Analisis Soal');
 
                 XLSX.writeFile(wb, `${this.getSafeFileName('Laporan_Global_EduAnalisa')}.xlsx`);
+                this.logActivity('Export Laporan', 'Unduh Laporan Global Excel');
                 showToast("Laporan Global Excel berhasil diunduh.");
             }
         };
